@@ -1,6 +1,10 @@
 #pragma once
 #include <span>
+#include <memory>
+#include <vector>
 #include "vec.h"
+#include "Texture.h"
+#include "Shader.h"
 
 struct Vertex
 {
@@ -9,18 +13,30 @@ struct Vertex
 	vec3 normal;
 };
 
-class Mesh
-{
+class Mesh {
 public:
-	Mesh(std::span<const Vertex> vertices, std::span<const unsigned int> indices);
-	~Mesh();
+    Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices)
+        : m_vertices(vertices), m_indices(indices)
+    {
+        setupMesh();
+    }
+    Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices, std::unique_ptr<Texture> diffuse, std::unique_ptr<Texture> specular)
+        : m_vertices(vertices), m_indices(indices), m_diffuse(std::move(diffuse)), m_specular(std::move(specular))
+    {
+        setupMesh();
+    }
+    ~Mesh();
 
-	Mesh(const Mesh&) = delete;
-	Mesh& operator=(const Mesh&) = delete;
-
-	void draw() const;
+    void draw(Shader* shader) const;
 
 private:
-	unsigned int m_VAO, m_VBO, m_EBO;
-	size_t m_indexCount;
+    std::vector<Vertex> m_vertices;
+    std::vector<unsigned int> m_indices;
+
+    std::unique_ptr<Texture> m_diffuse;
+    std::unique_ptr<Texture> m_specular;
+
+    unsigned int m_VAO, m_VBO, m_EBO;
+
+    void setupMesh();
 };

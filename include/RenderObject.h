@@ -1,4 +1,5 @@
 #pragma once
+#include "Model.h"
 #include "Mesh.h"
 #include "Texture.h"
 #include "Shader.h"
@@ -7,7 +8,8 @@
 #include "quat.h"
 
 struct RenderObject {
-    Mesh* mesh;
+    Mesh* mesh = nullptr;
+    Model* model = nullptr;
     Texture* diffuseMap;
     Texture* specularMap;
     Shader* shader;

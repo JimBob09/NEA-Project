@@ -48,7 +48,7 @@ void main() {
     float specularDiff = pow(max(dot(viewDirection, reflectionRay), 0.0), uMaterial.shininess);
     vec3 specular =  vec3(texture(uMaterial.specular, TexCoord)) * specularDiff * uLight.specular * attenuation;
 
-    // Phong result
+    // Result
     vec3 result = ambient + diffuse + specular;
     FragColor = vec4(result, 1.0);
 }

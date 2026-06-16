@@ -8,9 +8,12 @@ Texture::Texture(const std::string& path, bool flip)
 {
     stbi_set_flip_vertically_on_load(flip);
 
-    unsigned char* data = stbi_load(path.c_str(), &m_width, &m_height, &m_channels, 0);
+    unsigned char* data = stbi_load(path.c_str(), &m_width, &m_height, &m_channels, STBI_rgb_alpha);
+    m_channels = 4;
+
     if (!data) {
         std::cerr << "Failed to load texture: " << stbi_failure_reason() << "\n";
+        std::cout << path.c_str() << "\n";
     }
 
     glGenTextures(1, &m_id);
@@ -21,7 +24,7 @@ Texture::Texture(const std::string& path, bool flip)
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-    GLenum format = (m_channels == 4) ? GL_RGBA : GL_RGB;
+    GLenum format = GL_RGBA;
     glTexImage2D(GL_TEXTURE_2D, 0, format, m_width, m_height, 0, format, GL_UNSIGNED_BYTE, data);
     glGenerateMipmap(GL_TEXTURE_2D);
 

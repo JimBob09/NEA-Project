@@ -44,48 +44,76 @@ void Application::initWindow(int width, int height, const char* title) {
 
 void Application::initScene() {
     // Initialize Resources
-    m_cubeMesh = std::make_unique<Mesh>(Primitives::cubeVertices, Primitives::cubeIndices);
+    std::vector<Vertex> cubeVerts(
+        std::begin(Primitives::cubeVertices),
+        std::end(Primitives::cubeVertices)
+    );
+
+    std::vector<unsigned int> cubeInds(
+        std::begin(Primitives::cubeIndices),
+        std::end(Primitives::cubeIndices)
+    );
+
+    m_cubeMesh = std::make_unique<Mesh>(cubeVerts, cubeInds);
+    m_monkeyModel = std::make_unique<Model>("resources/monkey/monkey.obj");
+    m_sofaModel = std::make_unique<Model>("resources/sofa/uploads_files_2769712_Couch+William+302.obj");
+
     m_diffuseMap = std::make_unique<Texture>("resources/wall-7-granite-DIFFUSE.jpg");
     m_specularMap = std::make_unique<Texture>("resources/wall-7-granite-DIFFUSE.jpg");
+
     m_objectShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/objectShader.fs");
     m_lightShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/lightShader.fs");
 
-    // Add Light
+    // Light
     m_sceneObjects.push_back({
-        m_cubeMesh.get(),
-        m_diffuseMap.get(),
-        m_specularMap.get(),
-        m_lightShader.get(),
-
-        vec3{-1.0f, 2.5f, -2.0f},
-        quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, radians(45.0f)),
-        vec3{0.5f, 0.5f, 0.5f},
-        vec3{1.0f, 1.0f, 1.0f}
+        .mesh = m_cubeMesh.get(),
+        .model = nullptr,
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_lightShader.get(),
+        .position = vec3{-1.0f, 2.5f, -2.0f},
+        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, radians(45.0f)),
+        .scale = vec3{0.5f, 0.5f, 0.5f},
+        .color = vec3{1.0f, 1.0f, 1.0f}
         });
 
-    // Add Cubes
+    // Primitive Cube
     m_sceneObjects.push_back({
-        m_cubeMesh.get(),
-        m_diffuseMap.get(),
-        m_specularMap.get(),
-        m_objectShader.get(),
-
-        vec3{0.0f, 0.0f, 0.0f},
-        quat::fromAxisAngle(vec3{1.0f, 0.0f, 0.0f}, 0.0f),
-        vec3{1.0f, 1.0f, 1.0f},
-        vec3{1.0f, 0.5f, 0.31f}
+        .mesh = m_cubeMesh.get(),
+        .model = nullptr,
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_objectShader.get(),
+        .position = vec3{0.0f, 0.0f, 0.0f},
+        .rotation = quat::fromAxisAngle(vec3{1.0f, 0.0f, 0.0f}, 0.0f),
+        .scale = vec3{1.0f, 1.0f, 1.0f},
+        .color = vec3{1.0f, 0.5f, 0.31f}
         });
 
+    // Monkey Model
     m_sceneObjects.push_back({
-        m_cubeMesh.get(),
-        m_diffuseMap.get(),
-        m_specularMap.get(),
-        m_objectShader.get(),
+        .mesh = nullptr,
+        .model = m_monkeyModel.get(),
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_objectShader.get(),
+        .position = vec3{0.0f, 0.0f, -5.0f},
+        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, 0.0f),
+        .scale = vec3{1.0f, 1.0f, 1.0f},
+        .color = vec3{1.0f, 1.0f, 1.0f}
+        });
 
-        vec3{-3.0f, 1.0f, -2.0f},
-        quat::fromAxisAngle(vec3{0.0f, 0.0f, 1.0f}, 0.0f),
-        vec3{1.5f, 1.5f, 1.5f},
-        vec3{32.0f / 255.0f, 127.0f / 255.0f, 186.0f / 255.0f}
+    // Sofa Model
+    m_sceneObjects.push_back({
+        .mesh = nullptr,
+        .model = m_sofaModel.get(),
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_objectShader.get(),
+        .position = vec3{-3.0f, 1.0f, -1.0f},
+        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, 0.0f),
+        .scale = vec3{1.0f, 1.0f, 1.0f},
+        .color = vec3{1.0f, 1.0f, 1.0f}
         });
 }
 
@@ -97,15 +125,7 @@ void Application::run() {
 
         handleInput(m_deltaTime);
 
-        m_accumulator += m_deltaTime;
-        while (m_accumulator >= FIXED_DT) {
-            // m_physicsWorld.step(FIXED_DT);
-            m_accumulator -= FIXED_DT;
-        }
-
-        const float alpha = m_accumulator / FIXED_DT;
-
-        render(alpha);
+        render();
         updatePerformanceCounter();
 
         glfwSwapBuffers(m_window);
@@ -117,7 +137,7 @@ void Application::handleInput(float deltaTime) {
     m_input.handleKeyboard(m_window, deltaTime);
 }
 
-void Application::render(float alpha) {
+void Application::render() {
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -136,10 +156,14 @@ void Application::render(float alpha) {
         obj.shader->setMat4("uProjection", projection);
         
         if (obj.shader == m_objectShader.get()) {
-            obj.shader->setInt("uMaterial.diffuse", 0);
-            obj.diffuseMap->bind(0);
-            obj.shader->setInt("uMaterial.specular", 1);
-            obj.specularMap->bind(1);
+
+            if (obj.mesh) {
+                obj.shader->setInt("uMaterial.diffuse", 0);
+                obj.diffuseMap->bind(0);
+                obj.shader->setInt("uMaterial.specular", 1);
+                obj.specularMap->bind(1);
+            }
+
             obj.shader->setFloat("uMaterial.shininess", 16.0f);
 
             obj.shader->setVec3("uLight.position", lightPos);
@@ -157,7 +181,12 @@ void Application::render(float alpha) {
             obj.shader->setVec3("uObjectColor", obj.color);
         }
 
-        obj.mesh->draw();
+        if (obj.model) {
+            obj.model->draw(obj.shader);
+        }
+        else if (obj.mesh) {
+            obj.mesh->draw(obj.shader);
+        }
     }
 }
 

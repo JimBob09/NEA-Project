@@ -24,7 +24,7 @@ private:
 
     // Loop steps
     void handleInput(float deltaTime);
-    void render(float alpha);
+    void render();
     void updatePerformanceCounter();
 
     // Window data
@@ -38,7 +38,11 @@ private:
     // Resources
     std::unique_ptr<Shader> m_objectShader;
     std::unique_ptr<Shader> m_lightShader;
+
     std::unique_ptr<Mesh> m_cubeMesh;
+    std::unique_ptr<Model> m_monkeyModel;
+    std::unique_ptr<Model> m_sofaModel;
+
     std::unique_ptr<Texture> m_diffuseMap;
     std::unique_ptr<Texture> m_specularMap;
 
@@ -49,9 +53,4 @@ private:
     float m_lastFrame = 0.0f;
     double m_lastTime = 0.0;
     int m_nbFrames = 0;
-
-    // Physics
-    // PhysicsWorld m_physicsWorld;
-    float m_accumulator = 0.0f;
-    static constexpr float FIXED_DT = 1.0f / 60.0f;
 };
