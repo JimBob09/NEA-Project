@@ -7,6 +7,7 @@
 #include "Camera.h"
 #include "InputHandler.h"
 #include "RenderObject.h"
+#include "PhysicsWorld.h"
 
 class Application {
 public:
@@ -25,6 +26,7 @@ private:
     // Loop steps
     void handleInput(float deltaTime);
     void render();
+    void updatePhysics(float dt);
     void updatePerformanceCounter();
 
     // Window data
@@ -40,6 +42,7 @@ private:
     std::unique_ptr<Shader> m_lightShader;
 
     std::unique_ptr<Mesh> m_cubeMesh;
+    std::unique_ptr<Mesh> m_AABBMesh;
     std::unique_ptr<Model> m_monkeyModel;
     std::unique_ptr<Model> m_sofaModel;
 
@@ -47,6 +50,12 @@ private:
     std::unique_ptr<Texture> m_specularMap;
 
     std::vector<RenderObject> m_sceneObjects;
+
+    // Physics
+    PhysicsWorld m_physicsWorld;
+    RigidBody* m_controlledBody = nullptr;
+
+    float m_objectForceMagnitude = 8.0f;
 
     // Timing
     float m_deltaTime = 0.0f;

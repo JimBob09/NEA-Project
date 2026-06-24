@@ -4,7 +4,7 @@
 
 namespace Primitives
 {
-    Vertex cubeVertices[] = {
+    inline const Vertex cubeVertices[] = {
         // Front face
         { vec3{-0.5f, -0.5f,  0.5f}, vec2{0.0f, 0.0f}, vec3{0.0f, 0.0f, 1.0f} },
         { vec3{ 0.5f, -0.5f,  0.5f}, vec2{1.0f, 0.0f}, vec3{0.0f, 0.0f, 1.0f} },
@@ -42,7 +42,7 @@ namespace Primitives
         { vec3{-0.5f, -0.5f,  0.5f}, vec2{0.0f, 1.0f}, vec3{0.0f, -1.0f, 0.0f} }
     };
 
-    unsigned int cubeIndices[] = {
+    inline const unsigned int cubeIndices[] = {
         // Front
         0, 1, 2,
         0, 2, 3,

@@ -12,10 +12,8 @@
 Model::Model(const std::string& path) {
     Assimp::Importer importer;
     const aiScene* scene = importer.ReadFile(path,
-        aiProcess_CalcTangentSpace |
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
-        aiProcess_FlipUVs |
         aiProcess_SortByPType);
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
@@ -23,8 +21,10 @@ Model::Model(const std::string& path) {
         return;
     }
 
-    m_directory = path.substr(0, path.find_last_of('/'));
+    m_directory = std::filesystem::path(path).parent_path().string();
     processNode(scene->mRootNode, scene);
+
+    m_localAABB = AABB{ m_minBounds, m_maxBounds };
 }
 
 void Model::processNode(aiNode* node, const aiScene* scene) {
@@ -47,6 +47,15 @@ void Model::processMesh(aiMesh* mesh, const aiScene* scene) {
 
         // Positions
         vertex.position = vec3{ mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z };
+
+        // Extremes for AABB
+        if (vertex.position.x < m_minBounds.x) m_minBounds.x = vertex.position.x;
+        if (vertex.position.y < m_minBounds.y) m_minBounds.y = vertex.position.y;
+        if (vertex.position.z < m_minBounds.z) m_minBounds.z = vertex.position.z;
+
+        if (vertex.position.x > m_maxBounds.x) m_maxBounds.x = vertex.position.x;
+        if (vertex.position.y > m_maxBounds.y) m_maxBounds.y = vertex.position.y;
+        if (vertex.position.z > m_maxBounds.z) m_maxBounds.z = vertex.position.z;
 
         // Normals
         if (mesh->HasNormals()) {
@@ -79,12 +88,10 @@ void Model::processMesh(aiMesh* mesh, const aiScene* scene) {
     std::unique_ptr<Texture> diffuse = nullptr;
     std::unique_ptr<Texture> specular = nullptr;
 
-    if (mesh->mMaterialIndex >= 0) {
-        aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
-
-        diffuse = loadMaterialTexture(material, aiTextureType_DIFFUSE);
-        specular = loadMaterialTexture(material, aiTextureType_SPECULAR);
-    }
+    aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+    
+    diffuse = loadMaterialTexture(material, aiTextureType_DIFFUSE);
+    specular = loadMaterialTexture(material, aiTextureType_SPECULAR);
 
     m_meshes.push_back(
         std::make_unique<Mesh>(vertices, indices,
@@ -93,7 +100,7 @@ void Model::processMesh(aiMesh* mesh, const aiScene* scene) {
     );
 }
 
-std::unique_ptr<Texture> Model::loadMaterialTexture(aiMaterial* mat, aiTextureType type) {
+std::unique_ptr<Texture> Model::loadMaterialTexture(const aiMaterial* mat, aiTextureType type) {
     if (mat->GetTextureCount(type) > 0) {
         aiString str;
         mat->GetTexture(type, 0, &str);
@@ -109,7 +116,7 @@ std::unique_ptr<Texture> Model::loadMaterialTexture(aiMaterial* mat, aiTextureTy
     return nullptr;
 }
 
-void Model::draw(Shader* shader) {
+void Model::draw(const Shader* shader) {
     for (auto& mesh : m_meshes) {
         mesh->draw(shader);
     }

@@ -23,7 +23,7 @@ public:
 	void setVec4(const std::string& name, const vec4& value) const;
 	void setMat4(const std::string& name, const mat4& mat) const;
 
-	constexpr unsigned int id() const { return m_id; }
+	const unsigned int id() const { return m_id; }
 
 private:
 	unsigned int m_id;

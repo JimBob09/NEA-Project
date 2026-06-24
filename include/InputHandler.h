@@ -1,6 +1,7 @@
 #pragma once
 #include <GLFW/glfw3.h>
 #include "Camera.h"
+#include "Rigidbody.h"
 
 class InputHandler {
 public:
@@ -29,7 +30,6 @@ public:
         camera.rotatePitch(yoffset);
     }
 
-    // Call this inside your Application's update loop
     void handleKeyboard(GLFWwindow* window, float dt) {
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
             glfwSetWindowShouldClose(window, true);
@@ -48,5 +48,19 @@ public:
             camera.rotateRoll(-camera.rollSpeed * dt);
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
             camera.rotateRoll(camera.rollSpeed * dt);
+    }
+
+    void handleObjectForce(GLFWwindow* window, RigidBody& body, float forceMagnitude) const {
+        vec3 inputDir{};
+
+        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)            inputDir.z -= 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)          inputDir.z += 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)          inputDir.x -= 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)         inputDir.x += 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS)   inputDir.y += 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) inputDir.y -= 1.0f;
+
+        if (inputDir.length() > 0.0f)
+            body.applyForce(inputDir.normalise() * forceMagnitude);
     }
 };

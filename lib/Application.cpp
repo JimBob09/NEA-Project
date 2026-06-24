@@ -19,6 +19,7 @@ Application::Application(int width, int height, const char* title)
 }
 
 Application::~Application() {
+    glfwDestroyWindow(m_window);
     glfwTerminate();
 }
 
@@ -55,6 +56,7 @@ void Application::initScene() {
     );
 
     m_cubeMesh = std::make_unique<Mesh>(cubeVerts, cubeInds);
+    m_AABBMesh = std::make_unique<Mesh>(m_cubeMesh->GetLocalAABB().getVertices(), m_cubeMesh->GetLocalAABB().indices);
     m_monkeyModel = std::make_unique<Model>("resources/monkey/monkey.obj");
     m_sofaModel = std::make_unique<Model>("resources/sofa/uploads_files_2769712_Couch+William+302.obj");
 
@@ -63,6 +65,10 @@ void Application::initScene() {
 
     m_objectShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/objectShader.fs");
     m_lightShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/lightShader.fs");
+
+    RigidBody* cubeBody = m_physicsWorld.createBody();
+    cubeBody->position = vec3{ 0.0f, 0.0f, 0.0f };
+    m_controlledBody = cubeBody;
 
     // Light
     m_sceneObjects.push_back({
@@ -84,6 +90,7 @@ void Application::initScene() {
         .diffuseMap = m_diffuseMap.get(),
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
+        .body = cubeBody,
         .position = vec3{0.0f, 0.0f, 0.0f},
         .rotation = quat::fromAxisAngle(vec3{1.0f, 0.0f, 0.0f}, 0.0f),
         .scale = vec3{1.0f, 1.0f, 1.0f},
@@ -118,12 +125,14 @@ void Application::initScene() {
 }
 
 void Application::run() {
+    // Main application loop
     while (!glfwWindowShouldClose(m_window)) {
         float currentFrame = static_cast<float>(glfwGetTime());
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
 
         handleInput(m_deltaTime);
+        updatePhysics(m_deltaTime);
 
         render();
         updatePerformanceCounter();
@@ -135,6 +144,13 @@ void Application::run() {
 
 void Application::handleInput(float deltaTime) {
     m_input.handleKeyboard(m_window, deltaTime);
+
+    if (m_controlledBody)
+        m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude);
+}
+
+void Application::updatePhysics(float dt) {
+    m_physicsWorld.step(dt);
 }
 
 void Application::render() {
@@ -149,45 +165,79 @@ void Application::render() {
 
     vec3 lightPos = m_sceneObjects[0].position;
 
+    // Set shader uniforms
+    m_objectShader->use();
+    m_objectShader->setMat4("uView", view);
+    m_objectShader->setMat4("uProjection", projection);
+    m_objectShader->setVec3("uCameraPos", m_camera.position);
+    m_objectShader->setVec3("uLight.position", lightPos);
+    m_objectShader->setVec3("uLight.ambient", vec3{ 0.2f, 0.2f, 0.2f });
+    m_objectShader->setVec3("uLight.diffuse", vec3{ 0.5f, 0.5f, 0.5f });
+    m_objectShader->setVec3("uLight.specular", vec3{ 1.0f, 1.0f, 1.0f });
+    m_objectShader->setFloat("uLight.constant", 1.0f);
+    m_objectShader->setFloat("uLight.linear", 0.09f);
+    m_objectShader->setFloat("uLight.quadratic", 0.032f);
+
+    m_lightShader->use();
+    m_lightShader->setMat4("uView", view);
+    m_lightShader->setMat4("uProjection", projection);
+
     for (auto& obj : m_sceneObjects) {
         obj.shader->use();
         obj.shader->setMat4("uModel", obj.getModelMatrix());
-        obj.shader->setMat4("uView", view);
-        obj.shader->setMat4("uProjection", projection);
-        
-        if (obj.shader == m_objectShader.get()) {
 
+        if (obj.shader == m_objectShader.get()) {
             if (obj.mesh) {
                 obj.shader->setInt("uMaterial.diffuse", 0);
                 obj.diffuseMap->bind(0);
                 obj.shader->setInt("uMaterial.specular", 1);
                 obj.specularMap->bind(1);
             }
-
             obj.shader->setFloat("uMaterial.shininess", 16.0f);
-
-            obj.shader->setVec3("uLight.position", lightPos);
-            obj.shader->setVec3("uLight.ambient", vec3{ 0.2f, 0.2f, 0.2f });
-            obj.shader->setVec3("uLight.diffuse", vec3{ 0.5f, 0.5f, 0.5f });
-            obj.shader->setVec3("uLight.specular", vec3{ 1.0f, 1.0f, 1.0f });
-
-            obj.shader->setFloat("uLight.constant", 1.0f);
-            obj.shader->setFloat("uLight.linear", 0.09f);
-            obj.shader->setFloat("uLight.quadratic", 0.032f);
-
-            obj.shader->setVec3("uCameraPos", m_camera.position);
         }
         else if (obj.shader == m_lightShader.get()) {
             obj.shader->setVec3("uObjectColor", obj.color);
         }
 
-        if (obj.model) {
-            obj.model->draw(obj.shader);
-        }
-        else if (obj.mesh) {
-            obj.mesh->draw(obj.shader);
-        }
+        if (obj.model) obj.model->draw(obj.shader);
+        else if (obj.mesh) obj.mesh->draw(obj.shader);
     }
+
+    // Draw AABB's
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
+    m_lightShader->use();
+
+    for (auto& obj : m_sceneObjects) {
+        AABB localAABB;
+        bool hasAABB = false;
+
+
+        if (obj.mesh != nullptr) {
+            localAABB = obj.mesh->GetLocalAABB();
+            hasAABB = true;
+        }
+        else if (obj.model != nullptr) {
+            localAABB = obj.model->GetLocalAABB();
+            hasAABB = true;
+        }
+
+        if (!hasAABB) continue;
+
+        AABB worldAABB = localAABB.recalculateAABB(obj.getModelMatrix());
+
+        vec3 center = (worldAABB.min + worldAABB.max) * 0.5f;
+        vec3 size = worldAABB.max - worldAABB.min;
+
+        mat4 aabbModel = mat4::translate(center) * mat4::scale(size);
+
+        m_lightShader->setMat4("uModel", aabbModel);
+        m_lightShader->setVec3("uObjectColor", vec3{ 0.0f, 1.0f, 0.0f });
+
+        m_AABBMesh->draw(m_lightShader.get());
+    }
+
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 }
 
 void Application::updatePerformanceCounter() {

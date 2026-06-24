@@ -1,6 +1,9 @@
 #include <glad/glad.h>
+#include <limits>
 #include "../include/Mesh.h"
 #include "../include/Shader.h"
+#include "../include/vec.h"
+#include "../include/Vertex.h"
 
 void Mesh::setupMesh()
 {
@@ -37,7 +40,7 @@ Mesh::~Mesh()
     glDeleteBuffers(1, &m_EBO);
 }
 
-void Mesh::draw(Shader* shader) const
+void Mesh::draw(const Shader* shader) const
 {
     if (m_diffuse) {
         shader->setInt("uMaterial.diffuse", 0);
@@ -49,6 +52,30 @@ void Mesh::draw(Shader* shader) const
     }
 
     glBindVertexArray(m_VAO);
-    glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(m_indices.size()), GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
+}
+
+void Mesh::generateAABB()
+{
+    if (m_vertices.empty()) return;
+
+    float maxFloat = std::numeric_limits<float>::max();
+    float minFloat = -std::numeric_limits<float>::max();
+
+    vec3 max = { minFloat, minFloat, minFloat };
+    vec3 min = { maxFloat, maxFloat, maxFloat };
+
+    for (const auto& vertex : m_vertices)
+    {
+        max.x = std::max(max.x, vertex.position.x);
+        max.y = std::max(max.y, vertex.position.y);
+        max.z = std::max(max.z, vertex.position.z);
+
+        min.x = std::min(min.x, vertex.position.x);
+        min.y = std::min(min.y, vertex.position.y);
+        min.z = std::min(min.z, vertex.position.z);
+    }
+
+    localAABB = AABB(min, max);
 }

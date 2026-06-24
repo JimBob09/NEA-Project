@@ -28,7 +28,7 @@ public:
 
 	constexpr mat4 operator* (const mat4& rhs) const;
 
-	const constexpr float* data() const { return m_data; }
+	constexpr const float* data() const noexcept { return m_data; }
 
 private:
 	float m_data[16];
