@@ -1,6 +1,7 @@
 #include <iostream>
 #include "../include/Application.h"
 #include "../include/Primitives.h"
+#include "../include/Collision.h"
 
 static void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
@@ -68,7 +69,14 @@ void Application::initScene() {
 
     RigidBody* cubeBody = m_physicsWorld.createBody();
     cubeBody->position = vec3{ 0.0f, 0.0f, 0.0f };
+    cubeBody->collider = std::make_unique<ColliderAABB>();
+    cubeBody->collider->localAABB = m_cubeMesh->GetLocalAABB();
     m_controlledBody = cubeBody;
+
+    RigidBody* sofaBody = m_physicsWorld.createBody();
+    sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
+    sofaBody->collider = std::make_unique<ColliderAABB>();
+    sofaBody->collider->localAABB = m_sofaModel->GetLocalAABB();
 
     // Light
     m_sceneObjects.push_back({
@@ -78,7 +86,7 @@ void Application::initScene() {
         .specularMap = m_specularMap.get(),
         .shader = m_lightShader.get(),
         .position = vec3{-1.0f, 2.5f, -2.0f},
-        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, radians(45.0f)),
+        .rotation = quat::fromAxisAngle(vec3{0.2f, 1.0f, 0.3f}, radians(49.0f)),
         .scale = vec3{0.5f, 0.5f, 0.5f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
@@ -105,7 +113,7 @@ void Application::initScene() {
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
         .position = vec3{0.0f, 0.0f, -5.0f},
-        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, 0.0f),
+        .rotation = quat::fromAxisAngle(vec3{0.2f, 1.0f, 0.3f}, radians(49.0f)),
         .scale = vec3{1.0f, 1.0f, 1.0f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
@@ -117,15 +125,15 @@ void Application::initScene() {
         .diffuseMap = m_diffuseMap.get(),
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
+        .body = sofaBody,
         .position = vec3{-3.0f, 1.0f, -1.0f},
-        .rotation = quat::fromAxisAngle(vec3{0.0f, 1.0f, 0.0f}, 0.0f),
+        .rotation = quat::fromAxisAngle(vec3{3.0f, 0.4f, 0.5f}, radians(62.0f)),
         .scale = vec3{1.0f, 1.0f, 1.0f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
 }
 
 void Application::run() {
-    // Main application loop
     while (!glfwWindowShouldClose(m_window)) {
         float currentFrame = static_cast<float>(glfwGetTime());
         m_deltaTime = currentFrame - m_lastFrame;
@@ -211,7 +219,6 @@ void Application::render() {
     for (auto& obj : m_sceneObjects) {
         AABB localAABB;
         bool hasAABB = false;
-
 
         if (obj.mesh != nullptr) {
             localAABB = obj.mesh->GetLocalAABB();

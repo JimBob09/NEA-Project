@@ -170,6 +170,7 @@
     <ClInclude Include="include\AABB.h" />
     <ClInclude Include="include\Application.h" />
     <ClInclude Include="include\Camera.h" />
+    <ClInclude Include="include\Collision.h" />
     <ClInclude Include="include\InputHandler.h" />
     <ClInclude Include="include\mat4.h" />
     <ClInclude Include="include\Mesh.h" />

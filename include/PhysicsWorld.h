@@ -10,8 +10,8 @@ public:
     RigidBody* createBody();
     void step(float dt);
 
-    vec3 gravity{ 0.0f, -0.5f, 0.0f };
+    vec3 gravity{ 0.0f, 0.0f, 0.0f };
 
 private:
-    std::vector<std::unique_ptr<RigidBody>> m_bodies;
+    std::vector<std::unique_ptr<RigidBody>> m_bodies; 
 };
