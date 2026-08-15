@@ -15,7 +15,7 @@ public:
 	static constexpr mat<T, M, N> zero();
 	static constexpr mat<T, M, N> identity();
 	static mat<T, 3, 3> covariance(std::vector<Vertex> vertices);
-	static mat<T, 3, 3> getEigenvectors(mat<T, M, N> mat);
+	static mat<T, 3, 3> getEigenvectors(mat<T, M, N> input);
 
 	constexpr mat<T, M, N> operator*(T scalar) const;
 
@@ -82,7 +82,7 @@ mat<T, 3, 3> mat<T, M, N>::covariance(std::vector<Vertex> vertices)
 }
 
 template<typename T, int M, int N>
-mat<T, 3, 3> mat<T, M, N>::getEigenvectors(mat<T, M, N> mat)
+mat<T, 3, 3> mat<T, M, N>::getEigenvectors(mat<T, M, N> input)
 {
 	mat<T, 3, 3> result;
 
