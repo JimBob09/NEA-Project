@@ -53,9 +53,11 @@ struct vec : vec_base<T, N>
     constexpr vec<T, N> operator-() const;
 
     constexpr vec<T, N> operator*(T scalar) const;
+    constexpr vec<T, N>& operator*=(T scalar);
     constexpr vec<T, N> operator*(vec<T, N>& rhs) const;
 
     constexpr vec<T, N> operator/(T scalar) const;
+    constexpr vec<T, N>& operator/=(T scalar);
     constexpr vec<T, N> operator/(vec<T, N>& rhs) const;
 };
 
@@ -168,6 +170,14 @@ constexpr vec<T, N> vec<T, N>::operator*(T scalar) const
 }
 
 template<typename T, int N>
+constexpr vec<T, N>& vec<T, N>::operator*=(T scalar)
+{
+    for (int i = 0; i < N; i++)
+        this->data[i] *= scalar;
+    return *this;
+}
+
+template<typename T, int N>
 constexpr vec<T, N> vec<T, N>::operator*(vec<T, N>& rhs) const
 {
     vec<T, N> result;
@@ -180,6 +190,13 @@ template<typename T, int N>
 constexpr vec<T, N> vec<T, N>::operator/(T scalar) const
 {
     return (*this) * (static_cast<T>(1) / scalar);
+}
+
+template<typename T, int N>
+constexpr vec<T, N>& vec<T, N>::operator/=(T scalar)
+{
+    (*this) *= (static_cast<T>(1) / scalar);
+    return *this;
 }
 
 template<typename T, int N>

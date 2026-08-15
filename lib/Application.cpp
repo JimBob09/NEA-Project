@@ -85,9 +85,6 @@ void Application::initScene() {
         .diffuseMap = m_diffuseMap.get(),
         .specularMap = m_specularMap.get(),
         .shader = m_lightShader.get(),
-        .position = vec3{-1.0f, 2.5f, -2.0f},
-        .rotation = quat::fromAxisAngle(vec3{0.2f, 1.0f, 0.3f}, radians(49.0f)),
-        .scale = vec3{0.5f, 0.5f, 0.5f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
 
@@ -99,9 +96,6 @@ void Application::initScene() {
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
         .body = cubeBody,
-        .position = vec3{0.0f, 0.0f, 0.0f},
-        .rotation = quat::fromAxisAngle(vec3{1.0f, 0.0f, 0.0f}, 0.0f),
-        .scale = vec3{1.0f, 1.0f, 1.0f},
         .color = vec3{1.0f, 0.5f, 0.31f}
         });
 
@@ -112,9 +106,6 @@ void Application::initScene() {
         .diffuseMap = m_diffuseMap.get(),
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
-        .position = vec3{0.0f, 0.0f, -5.0f},
-        .rotation = quat::fromAxisAngle(vec3{0.2f, 1.0f, 0.3f}, radians(49.0f)),
-        .scale = vec3{1.0f, 1.0f, 1.0f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
 
@@ -126,9 +117,6 @@ void Application::initScene() {
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
         .body = sofaBody,
-        .position = vec3{-3.0f, 1.0f, -1.0f},
-        .rotation = quat::fromAxisAngle(vec3{3.0f, 0.4f, 0.5f}, radians(62.0f)),
-        .scale = vec3{1.0f, 1.0f, 1.0f},
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
 }
@@ -138,6 +126,10 @@ void Application::run() {
         float currentFrame = static_cast<float>(glfwGetTime());
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
+
+        rot++;
+        m_sceneObjects[0].body->orientation = quat::fromAxisAngle(vec3{ rot / 300, rot / 200, rot / 426 }, radians(rot / 100));
+        m_sceneObjects[2].body->orientation = quat::fromAxisAngle(vec3{ rot / 300, rot / 200, rot / 426 }, radians(rot / 100));
 
         handleInput(m_deltaTime);
         updatePhysics(m_deltaTime);
@@ -171,7 +163,7 @@ void Application::render() {
     glfwGetFramebufferSize(m_window, &w, &h);
     mat4 projection = mat4::perspective((float)w / (float)h, radians(45.0f), 0.1f, 100.0f);
 
-    vec3 lightPos = m_sceneObjects[0].position;
+    vec3 lightPos = m_sceneObjects[0].body->position;
 
     // Set shader uniforms
     m_objectShader->use();

@@ -29,6 +29,8 @@ public:
     void generateAABB();
     const AABB& GetLocalAABB() const { return localAABB; }
 
+    void generateOBB();
+
 private:
     std::vector<Vertex> m_vertices;
     std::vector<unsigned int> m_indices;

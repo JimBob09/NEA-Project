@@ -29,7 +29,7 @@ struct AABB
         0, 5, 6,   0, 6, 2
     };
 
-    // Using Jakes formula
+    // Using Arvo algorithm
 	AABB recalculateAABB(const mat4& model) const
 	{
 		const float* m = model.data();

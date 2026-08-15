@@ -172,9 +172,11 @@
     <ClInclude Include="include\Camera.h" />
     <ClInclude Include="include\Collision.h" />
     <ClInclude Include="include\InputHandler.h" />
+    <ClInclude Include="include\mat.h" />
     <ClInclude Include="include\mat4.h" />
     <ClInclude Include="include\Mesh.h" />
     <ClInclude Include="include\Model.h" />
+    <ClInclude Include="include\OBB.h" />
     <ClInclude Include="include\PhysicsWorld.h" />
     <ClInclude Include="include\Primitives.h" />
     <ClInclude Include="include\quat.h" />

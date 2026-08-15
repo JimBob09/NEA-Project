@@ -8,6 +8,14 @@
 #include "mat4.h"
 #include "quat.h"
 
+struct Transform {
+    vec3 position{ 0.0f, 0.0f, 0.0f };
+    quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f };
+    vec3 scale{ 1.0f, 1.0f, 1.0f };
+
+    mat4 getMatrix() const { return mat4::translate(position) * mat4::rotate(rotation) * mat4::scale(scale); }
+};
+
 struct RenderObject {
     Mesh* mesh = nullptr;
     Model* model = nullptr;
@@ -16,15 +24,13 @@ struct RenderObject {
     Shader* shader;
     RigidBody* body = nullptr;
 
-    vec3 position;
-    quat rotation;
-    vec3 scale{ 1.0f, 1.0f, 1.0f };
+    Transform transform;
     vec3 color{ 1.0f, 1.0f, 1.0f };
 
     mat4 getModelMatrix() const {
-        vec3 finalPos = body ? body->position : position;
-        quat finalRot = body ? body->orientation : rotation;
-
-        return mat4::translate(finalPos) * mat4::rotate(finalRot) * mat4::scale(scale);
+        if (body != nullptr) {
+            return mat4::translate(body->position) * mat4::rotate(body->orientation) * mat4::scale(transform.scale);
+        }
+        return transform.getMatrix();
     }
 };
