@@ -24,6 +24,9 @@ public:
     }
     ~Mesh();
 
+    Mesh(const Mesh&) = delete;
+    Mesh& operator=(const Mesh&) = delete;
+
     void draw(const Shader* shader) const;
 
     void generateAABB();

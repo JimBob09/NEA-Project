@@ -1,6 +1,5 @@
 #pragma once
 #include "AABB.h"
-#include <iostream>
 
 namespace Collision {
     inline bool intersects(const AABB& a, const AABB& b)

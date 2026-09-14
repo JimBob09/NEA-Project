@@ -27,6 +27,7 @@ private:
     void handleInput(float deltaTime);
     void render();
     void updatePhysics(float dt);
+    void syncTransforms();
     void updatePerformanceCounter();
 
     // Window data

@@ -1,7 +1,7 @@
 #pragma once
 #include <GLFW/glfw3.h>
 #include "Camera.h"
-#include "Rigidbody.h"
+#include "RigidBody.h"
 
 class InputHandler {
 public:

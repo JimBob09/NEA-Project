@@ -12,8 +12,9 @@ Texture::Texture(const std::string& path, bool flip)
     m_channels = 4;
 
     if (!data) {
-        std::cerr << "Failed to load texture: " << stbi_failure_reason() << "\n";
-        std::cout << path.c_str() << "\n";
+        std::cerr << "Failed to load texture: " << path << ": " << stbi_failure_reason() << "\n";
+        m_id = 0;
+        return;
     }
 
     glGenTextures(1, &m_id);
