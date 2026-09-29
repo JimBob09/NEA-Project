@@ -35,6 +35,7 @@ void RigidBody::integrate(float dt) noexcept
 	{
 		vec3 acceleration = force * inverseMass;
 		velocity += acceleration * dt;
+		velocity *= std::pow(linearDamping, dt * 60.0f);
 		position += velocity * dt;
 	}
 

@@ -2,7 +2,7 @@
 
 int main()
 {
-    Application app(800, 600, "OpenGL Engine");
+    Application app(1600, 900, "OpenGL Engine");
     app.run();
     return 0;
 }

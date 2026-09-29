@@ -21,6 +21,9 @@ struct RigidBody
     float mass = 1.0f;
     float inverseMass = 1.0f;
 
+    float linearDamping = 0.99f;
+    float restitution = 0.3f;
+
     std::unique_ptr<Collider> collider;
     bool colliding = false;
 

@@ -57,8 +57,7 @@ void Application::initScene() {
 
     m_cubeMesh = std::make_unique<Mesh>(cubeVerts, cubeInds);
     m_AABBMesh = std::make_unique<Mesh>(m_cubeMesh->GetLocalAABB().getVertices(), m_cubeMesh->GetLocalAABB().indices);
-    m_monkeyModel = std::make_unique<Model>("resources/monkey/monkey.obj");
-    m_sofaModel = std::make_unique<Model>("resources/sofa/uploads_files_2769712_Couch+William+302.obj");
+    // m_sofaModel = std::make_unique<Model>("resources/sofa/uploads_files_2769712_Couch+William+302.obj");
 
     m_diffuseMap = std::make_unique<Texture>("resources/wall-7-granite-DIFFUSE.jpg");
     m_specularMap = std::make_unique<Texture>("resources/wall-7-granite-SPECULAR.jpg");
@@ -72,10 +71,21 @@ void Application::initScene() {
     cubeBody->collider->localOBB = m_cubeMesh->GetLocalOBB();
     m_controlledBody = cubeBody;
 
-    RigidBody* sofaBody = m_physicsWorld.createBody();
-    sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
-    sofaBody->collider = std::make_unique<Collider>();
-    sofaBody->collider->localOBB = m_sofaModel->GetLocalOBB();
+    // RigidBody* sofaBody = m_physicsWorld.createBody();
+    // sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
+    // sofaBody->collider = std::make_unique<Collider>();
+    // sofaBody->collider->localOBB = m_sofaModel->GetLocalOBB();
+
+    vec3 floorScale{ 10.0f, 0.5f, 10.0f };
+    OBB floorOBB = m_cubeMesh->GetLocalOBB();
+    floorOBB.centre = floorOBB.centre * floorScale;
+    floorOBB.extents = floorOBB.extents * floorScale;
+
+    RigidBody* floorBody = m_physicsWorld.createBody();
+    floorBody->position = vec3{ 0.0f, -1.25f, 0.0f };
+    floorBody->setMass(0.0f);
+    floorBody->collider = std::make_unique<Collider>();
+    floorBody->collider->localOBB = floorOBB;
 
     // Light
     m_sceneObjects.push_back({
@@ -103,45 +113,41 @@ void Application::initScene() {
         .color = vec3{1.0f, 0.5f, 0.31f}
         });
 
-    // Monkey Model
+    // Floor
     m_sceneObjects.push_back({
-        .mesh = nullptr,
-        .model = m_monkeyModel.get(),
+        .mesh = m_cubeMesh.get(),
+        .model = nullptr,
         .diffuseMap = m_diffuseMap.get(),
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
+        .body = floorBody,
         .transform = {
-            .position = vec3{0.0f, 0.0f, -5.0f},
-            .orientation = quat::fromAxisAngle(vec3{0.2f, 1.0f, 0.3f}, radians(49.0f)),
-            .scale    = vec3{1.0f, 1.0f, 1.0f},
+            .scale = floorScale,
         },
         .color = vec3{1.0f, 1.0f, 1.0f}
         });
 
     // Sofa Model
-    m_sceneObjects.push_back({
-        .mesh = nullptr,
-        .model = m_sofaModel.get(),
-        .diffuseMap = m_diffuseMap.get(),
-        .specularMap = m_specularMap.get(),
-        .shader = m_objectShader.get(),
-        .body = sofaBody,
-        .color = vec3{1.0f, 1.0f, 1.0f}
-        });
+    // m_sceneObjects.push_back({
+    //     .mesh = nullptr,
+    //     .model = m_sofaModel.get(),
+    //     .diffuseMap = m_diffuseMap.get(),
+    //     .specularMap = m_specularMap.get(),
+    //     .shader = m_objectShader.get(),
+    //     .body = sofaBody,
+    //     .color = vec3{1.0f, 1.0f, 1.0f}
+    //     });
 }
 
 void Application::run() {
+    m_lastFrame = static_cast<float>(glfwGetTime());
     while (!glfwWindowShouldClose(m_window)) {
         float currentFrame = static_cast<float>(glfwGetTime());
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
 
-        rot++;
-        m_sceneObjects[1].body->orientation = quat::fromAxisAngle(vec3{ rot / 300, rot / 200, rot / 426 }, radians(rot / 100));
-        m_sceneObjects[3].body->orientation = quat::fromAxisAngle(vec3{ rot / 300, rot / 200, rot / 426 }, radians(rot / 100));
-        
         handleInput(m_deltaTime);
-        updatePhysics(m_deltaTime);
+        updatePhysics(std::min(m_deltaTime, 1.0f / 30.0f));
         syncTransforms();
 
         render();
@@ -155,8 +161,7 @@ void Application::run() {
 void Application::handleInput(float deltaTime) {
     m_input.handleKeyboard(m_window, deltaTime);
 
-    if (m_controlledBody)
-        m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude);
+    if (m_controlledBody) m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude);
 }
 
 void Application::updatePhysics(float dt) {

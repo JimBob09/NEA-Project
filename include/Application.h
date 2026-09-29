@@ -3,7 +3,6 @@
 #include <GLFW/glfw3.h>
 #include <vector>
 #include <memory>
-#include <string>
 #include "Camera.h"
 #include "InputHandler.h"
 #include "RenderObject.h"
@@ -44,8 +43,7 @@ private:
 
     std::unique_ptr<Mesh> m_cubeMesh;
     std::unique_ptr<Mesh> m_AABBMesh;
-    std::unique_ptr<Model> m_monkeyModel;
-    std::unique_ptr<Model> m_sofaModel;
+    // std::unique_ptr<Model> m_sofaModel;
 
     std::unique_ptr<Texture> m_diffuseMap;
     std::unique_ptr<Texture> m_specularMap;
@@ -56,13 +54,11 @@ private:
     PhysicsWorld m_physicsWorld;
     RigidBody* m_controlledBody = nullptr;
 
-    float m_objectForceMagnitude = 8.0f;
+    float m_objectForceMagnitude = 16.0f;
 
     // Timing
     float m_deltaTime = 0.0f;
     float m_lastFrame = 0.0f;
     double m_lastTime = 0.0;
     int m_nbFrames = 0;
-
-    float rot = 0.0f;
 };

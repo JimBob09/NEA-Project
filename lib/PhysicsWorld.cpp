@@ -61,4 +61,26 @@ void PhysicsWorld::step(float dt)
     }
 
     // Collision Resolution
+    for (const Contact& contact : m_contacts) {
+        float sum = contact.a->inverseMass + contact.b->inverseMass;
+        if (sum == 0) continue;
+
+        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.a->inverseMass / sum);
+        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.b->inverseMass / sum);
+        
+    }
+
+    for (int i = 0; i < 8; i++) {
+        for (const Contact& contact : m_contacts) {
+            float sum = contact.a->inverseMass + contact.b->inverseMass;
+            if (sum == 0) continue;
+
+            float speedDif = vec3::dot(contact.b->velocity - contact.a->velocity, contact.normal);
+            if (speedDif > 0) continue;
+            
+            float impulse = (-(1 + std::min(contact.a->restitution, contact.b->restitution)) * speedDif) / sum;
+            contact.a->velocity -= impulse * contact.normal * contact.a->inverseMass;
+            contact.b->velocity += impulse * contact.normal * contact.b->inverseMass;
+        }
+    }
 }
