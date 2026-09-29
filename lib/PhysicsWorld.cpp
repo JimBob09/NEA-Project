@@ -1,6 +1,5 @@
 #include "../include/PhysicsWorld.h"
 #include "../include/Collision.h"
-#include <iostream>
 
 struct CollisionPair {
     RigidBody* b1;
@@ -24,29 +23,42 @@ void PhysicsWorld::step(float dt)
         body->integrate(dt);
     }
 
+    for (auto& body : m_bodies) {
+        body->updateBounds();
+        body->colliding = false;
+    }
+
     // Broad Phase
     std::vector<CollisionPair> potentialPairs;
 
     for (size_t i = 0; i < m_bodies.size(); i++)
     {
+        RigidBody* b1 = m_bodies[i].get();
+        if (!b1->collider) continue;
+
         for (size_t j = i + 1; j < m_bodies.size(); ++j)
         {
-            RigidBody* b1 = m_bodies[i].get();
             RigidBody* b2 = m_bodies[j].get();
+            if (!b2->collider) continue;
 
-            if (!b1->collider || !b2->collider)
-                continue;
-
-            AABB a = b1->collider->getWorldAABB(b1->position, b1->orientation);
-            AABB b = b2->collider->getWorldAABB(b2->position, b2->orientation);
-
-            if (Collision::intersects(a, b)) {
+            if (Collision::intersects(b1->worldAABB, b2->worldAABB)) {
                 potentialPairs.push_back({ b1, b2 });
             }
         }
     }
 
     // Narrow Phase
+    m_contacts.clear();
+
+    for (const CollisionPair& pair : potentialPairs)
+    {
+        CollisionResult result = Collision::collide(pair.b1->worldOBB, pair.b2->worldOBB);
+        if (!result.hit) continue;
+
+        pair.b1->colliding = true;
+        pair.b2->colliding = true;
+        m_contacts.push_back({ pair.b1, pair.b2, result.normal, result.depth });
+    }
 
     // Collision Resolution
 }

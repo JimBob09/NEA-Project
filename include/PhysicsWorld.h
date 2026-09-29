@@ -4,14 +4,23 @@
 #include "vec.h"
 #include "RigidBody.h"
 
+struct Contact {
+    RigidBody* a;
+    RigidBody* b;
+    vec3 normal;
+    float depth;
+};
+
 class PhysicsWorld
 {
 public:
     RigidBody* createBody();
     void step(float dt);
+    const std::vector<Contact>& contacts() const { return m_contacts; }
 
     vec3 gravity{ 0.0f, 0.0f, 0.0f };
 
 private:
     std::vector<std::unique_ptr<RigidBody>> m_bodies; 
+    std::vector<Contact> m_contacts;
 };

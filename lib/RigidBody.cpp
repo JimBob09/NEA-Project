@@ -1,5 +1,12 @@
 #include "../include/RigidBody.h"
 
+void RigidBody::updateBounds()
+{
+    if (!collider) return;
+	worldOBB = collider->getWorldOBB(position, orientation);
+	worldAABB = worldOBB.toAABB();
+}
+
 void RigidBody::setMass(float m) noexcept 
 {
 	mass = m;

@@ -5,7 +5,8 @@
 #include "../include/Shader.h"
 #include "../include/vec.h"
 #include "../include/Vertex.h"
-#include "../include/mat.h"
+#include "../include/AABB.h"
+#include "../include/OBBFit.h"
 
 void Mesh::setupMesh()
 {
@@ -84,25 +85,9 @@ void Mesh::generateAABB()
 
 void Mesh::generateOBB()
 {
-    if (m_vertices.empty()) return;
+    std::vector<vec3> positions;
+    positions.reserve(m_vertices.size());
+    for (const auto& v : m_vertices) positions.push_back(v.position);
 
-    // Find centre of points
-    vec3 centre = { 0.0f, 0.0f, 0.0f };
-    
-    for (const auto& vertex : m_vertices) {
-        centre += vertex.position;
-    }
-
-    centre /= m_vertices.size();
-
-    // Centre points around origin
-    std::vector<Vertex> zeroMeanDataset = m_vertices;
-
-    for (auto& vertex : zeroMeanDataset) {
-        vertex.position -= centre;
-    }
-
-    // Calculate eigenvalues and eigenvectors
-    mat<float, 3, 3> covariance = mat<float, 3, 3>::covariance(m_vertices);
-    mat<float, 3, 3> rotation = mat<float, 3, 3>::identity();
+    localOBB = fitOBB(positions, localAABB);
 }

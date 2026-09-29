@@ -61,21 +61,21 @@ void Application::initScene() {
     m_sofaModel = std::make_unique<Model>("resources/sofa/uploads_files_2769712_Couch+William+302.obj");
 
     m_diffuseMap = std::make_unique<Texture>("resources/wall-7-granite-DIFFUSE.jpg");
-    m_specularMap = std::make_unique<Texture>("resources/wall-7-granite-DIFFUSE.jpg");
+    m_specularMap = std::make_unique<Texture>("resources/wall-7-granite-SPECULAR.jpg");
 
     m_objectShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/objectShader.fs");
     m_lightShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/lightShader.fs");
 
     RigidBody* cubeBody = m_physicsWorld.createBody();
     cubeBody->position = vec3{ 0.0f, 0.0f, 0.0f };
-    cubeBody->collider = std::make_unique<ColliderAABB>();
-    cubeBody->collider->localAABB = m_cubeMesh->GetLocalAABB();
+    cubeBody->collider = std::make_unique<Collider>();
+    cubeBody->collider->localOBB = m_cubeMesh->GetLocalOBB();
     m_controlledBody = cubeBody;
 
     RigidBody* sofaBody = m_physicsWorld.createBody();
     sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
-    sofaBody->collider = std::make_unique<ColliderAABB>();
-    sofaBody->collider->localAABB = m_sofaModel->GetLocalAABB();
+    sofaBody->collider = std::make_unique<Collider>();
+    sofaBody->collider->localOBB = m_sofaModel->GetLocalOBB();
 
     // Light
     m_sceneObjects.push_back({
@@ -142,6 +142,7 @@ void Application::run() {
         
         handleInput(m_deltaTime);
         updatePhysics(m_deltaTime);
+        syncTransforms();
 
         render();
         updatePerformanceCounter();
@@ -223,30 +224,38 @@ void Application::render() {
     m_lightShader->use();
 
     for (auto& obj : m_sceneObjects) {
-        AABB localAABB;
-        bool hasAABB = false;
+        if (obj.body && obj.body->collider) {
+            const OBB& obb = obj.body->worldOBB;
+            const AABB& box = obj.body->worldAABB;
 
-        if (obj.mesh != nullptr) {
-            localAABB = obj.mesh->GetLocalAABB();
-            hasAABB = true;
+            // OBB
+            mat4 obbModel = mat4::translate(obb.centre)
+                          * mat4::rotate(obb.orientation)
+                          * mat4::scale(obb.extents * 2.0f);
+            m_lightShader->setMat4("uModel", obbModel);
+            vec3 obbColour = obj.body->colliding ? vec3{ 1.0f, 0.0f, 0.0f } : vec3{ 1.0f, 1.0f, 0.0f };
+            m_lightShader->setVec3("uObjectColor", obbColour);
+            m_AABBMesh->draw(m_lightShader.get());
+
+            // Broad-phase AABB
+            mat4 aabbModel = mat4::translate((box.min + box.max) * 0.5f)
+                           * mat4::scale(box.max - box.min);
+            m_lightShader->setMat4("uModel", aabbModel);
+            m_lightShader->setVec3("uObjectColor", vec3{ 0.0f, 1.0f, 0.0f });
+            m_AABBMesh->draw(m_lightShader.get());
+            continue;
         }
-        else if (obj.model != nullptr) {
-            localAABB = obj.model->GetLocalAABB();
-            hasAABB = true;
-        }
 
-        if (!hasAABB) continue;
+        const AABB* local = obj.mesh ? &obj.mesh->GetLocalAABB()
+                          : obj.model ? &obj.model->GetLocalAABB()
+                          : nullptr;
+        if (!local) continue;
 
-        AABB worldAABB = localAABB.recalculateAABB(obj.getModelMatrix());
-
-        vec3 center = (worldAABB.min + worldAABB.max) * 0.5f;
-        vec3 size = worldAABB.max - worldAABB.min;
-
-        mat4 aabbModel = mat4::translate(center) * mat4::scale(size);
-
-        m_lightShader->setMat4("uModel", aabbModel);
-        m_lightShader->setVec3("uObjectColor", vec3{ 0.0f, 1.0f, 0.0f });
-
+        AABB world = local->recalculateAABB(obj.getModelMatrix());
+        mat4 model = mat4::translate((world.min + world.max) * 0.5f)
+                   * mat4::scale(world.max - world.min);
+        m_lightShader->setMat4("uModel", model);
+        m_lightShader->setVec3("uObjectColor", vec3{ 0.0f, 0.5f, 0.0f });
         m_AABBMesh->draw(m_lightShader.get());
     }
 

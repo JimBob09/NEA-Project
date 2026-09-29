@@ -1,0 +1,11 @@
+SAT Narrow Phase
+- OBB vs OBB in Collision.h
+- Return results struct with collision normal and pen depth
+- Draw boxes that overlap in different colour
+
+Collision Resolution
+- Push bodies apart along normal
+- Angular integration
+- Inertia tensor
+- Contact points and angular response
+- Static body has 0 inverse mass

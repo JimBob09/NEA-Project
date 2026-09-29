@@ -39,6 +39,10 @@ struct vec : vec_base<T, N>
 
     constexpr T length() const;
     constexpr vec<T, N> normalise() const;
+    constexpr vec<T, N> abs() const;
+
+    static constexpr vec<T, N> min(const vec<T, N>& lhs, const vec<T, N>& rhs);
+    static constexpr vec<T, N> max(const vec<T, N>& lhs, const vec<T, N>& rhs);
 
     static constexpr T dot(const vec<T, N>& lhs, const vec<T, N>& rhs);
 
@@ -54,11 +58,11 @@ struct vec : vec_base<T, N>
 
     constexpr vec<T, N> operator*(T scalar) const;
     constexpr vec<T, N>& operator*=(T scalar);
-    constexpr vec<T, N> operator*(vec<T, N>& rhs) const;
+    constexpr vec<T, N> operator*(const vec<T, N>& rhs) const;
 
     constexpr vec<T, N> operator/(T scalar) const;
     constexpr vec<T, N>& operator/=(T scalar);
-    constexpr vec<T, N> operator/(vec<T, N>& rhs) const;
+    constexpr vec<T, N> operator/(const vec<T, N>& rhs) const;
 };
 
 template<typename T, int N>
@@ -94,6 +98,35 @@ template<typename T, int N>
 constexpr vec<T, N> vec<T, N>::normalise() const
 {
     return (*this) / length();
+}
+
+template<typename T, int N>
+constexpr vec<T, N> vec<T, N>::abs() const
+{
+    vec<T, N> result;
+    for (int i = 0; i < N; i++) {
+        result[i] = std::abs(this->data[i]);
+    }
+    return result;
+}
+
+template<typename T, int N>
+inline constexpr vec<T, N> vec<T, N>::min(const vec<T, N>& lhs, const vec<T, N>& rhs)
+{
+    vec<T, N> result;
+    for (int i = 0; i < N; i++) {
+        result[i] = std::min(lhs[i], rhs[i]);
+    }
+    return result;
+}
+
+template<typename T, int N>
+inline constexpr vec<T, N> vec<T, N>::max(const vec<T, N>& lhs, const vec<T, N>& rhs){
+    vec<T, N> result;
+    for (int i = 0; i < N; i++) {
+        result[i] = std::max(lhs[i], rhs[i]);
+    }
+    return result;
 }
 
 template<typename T, int N>
@@ -178,7 +211,7 @@ constexpr vec<T, N>& vec<T, N>::operator*=(T scalar)
 }
 
 template<typename T, int N>
-constexpr vec<T, N> vec<T, N>::operator*(vec<T, N>& rhs) const
+constexpr vec<T, N> vec<T, N>::operator*(const vec<T, N>& rhs) const
 {
     vec<T, N> result;
     for (int i = 0; i < N; i++)
@@ -200,7 +233,7 @@ constexpr vec<T, N>& vec<T, N>::operator/=(T scalar)
 }
 
 template<typename T, int N>
-constexpr vec<T, N> vec<T, N>::operator/(vec<T, N>& rhs) const
+constexpr vec<T, N> vec<T, N>::operator/(const vec<T, N>& rhs) const
 {
     vec<T, N> result;
     for (int i = 0; i < N; i++)

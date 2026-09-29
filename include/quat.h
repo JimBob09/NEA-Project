@@ -1,7 +1,9 @@
 #pragma once
 #include <immintrin.h>
 #include <cmath>
+#include <algorithm>
 #include "vec.h"
+#include "mat.h"
 
 // Declarations
 struct alignas(16) quat
@@ -13,6 +15,8 @@ struct alignas(16) quat
 
     static constexpr quat identity();
     static quat fromAxisAngle(vec3 axis, float angle);
+    static quat matToQuat(mat3 mat);
+    static mat3 quatToMat(quat quat);
 
     constexpr quat operator*(const quat& rhs) const;
     static constexpr vec3 rotate(const quat& q, const vec3& v);
@@ -48,6 +52,84 @@ inline quat quat::fromAxisAngle(vec3 axis, float angle)
     // Store result back into a quaternion
     quat result;
     _mm_store_ps(&result.w, res);
+    return result;
+}
+
+inline quat quat::matToQuat(mat3 mat)
+{
+    float nums[4] = {
+        mat.at(0, 0) + mat.at(1, 1) + mat.at(2, 2),
+        mat.at(0, 0) - mat.at(1, 1) - mat.at(2, 2),
+       -mat.at(0, 0) + mat.at(1, 1) - mat.at(2, 2),
+       -mat.at(0, 0) - mat.at(1, 1) + mat.at(2, 2)
+    };
+
+    size_t size = sizeof(nums) / sizeof(float);
+    auto it = std::max_element(nums, nums + size);
+
+    size_t index = std::distance(nums, it);
+    float max = *it;
+
+    float S = 2.0f * std::sqrt(max + 1);
+    quat result;
+    
+    switch (index) {
+        case 0:
+            result.w = S / 4.0f;
+            result.x = (mat.at(2, 1) - mat.at(1, 2)) / S;
+            result.y = (mat.at(0, 2) - mat.at(2, 0)) / S;
+            result.z = (mat.at(1, 0) - mat.at(0, 1)) / S;
+            break;
+        case 1:
+            result.w = (mat.at(2, 1) - mat.at(1, 2)) / S;
+            result.x = S / 4.0f;
+            result.y = (mat.at(1, 0) + mat.at(0, 1)) / S;
+            result.z = (mat.at(0, 2) + mat.at(2, 0)) / S;
+            break;
+        case 2:
+            result.w = (mat.at(0, 2) - mat.at(2, 0)) / S;
+            result.x = (mat.at(1, 0) + mat.at(0, 1)) / S;
+            result.y = S / 4.0f;
+            result.z = (mat.at(2, 1) + mat.at(1, 2)) / S;
+            break;
+        case 3:
+            result.w = (mat.at(1, 0) - mat.at(0, 1)) / S;
+            result.x = (mat.at(0, 2) + mat.at(2, 0)) / S;
+            result.y = (mat.at(2, 1) + mat.at(1, 2)) / S;
+            result.z = S / 4.0f;
+            break;
+    }
+
+    return result.normalise();
+}
+
+inline mat3 quat::quatToMat(quat quat)
+{
+    float xx = 2.0f * quat.x * quat.x;
+    float yy = 2.0f * quat.y * quat.y;
+    float zz = 2.0f * quat.z * quat.z;
+    
+    float xy = 2.0f * quat.x * quat.y;
+    float xz = 2.0f * quat.x * quat.z;
+    float yz = 2.0f * quat.y * quat.z;
+
+    float wx = 2.0f * quat.w * quat.x;
+    float wy = 2.0f * quat.w * quat.y;
+    float wz = 2.0f * quat.w * quat.z;
+
+    mat3 result;
+    result.at(0, 0) = 1.0f - (yy + zz);
+    result.at(0, 1) = xy - wz;
+    result.at(0, 2) = xz + wy;
+
+    result.at(1, 0) = xy + wz;
+    result.at(1, 1) = 1.0f - (xx + zz);
+    result.at(1, 2) = yz - wx;
+
+    result.at(2, 0) = xz - wy;
+    result.at(2, 1) = yz + wx;
+    result.at(2, 2) = 1.0f - (xx + yy);
+
     return result;
 }
 

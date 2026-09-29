@@ -1,11 +1,10 @@
 #pragma once
-#include <span>
 #include <memory>
 #include <vector>
-#include "vec.h"
 #include "Texture.h"
 #include "Shader.h"
 #include "AABB.h"
+#include "OBB.h"
 #include "Vertex.h"
 
 class Mesh {
@@ -15,12 +14,14 @@ public:
     {
         setupMesh();
         generateAABB();
+        generateOBB();
     }
     Mesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices, std::unique_ptr<Texture> diffuse, std::unique_ptr<Texture> specular)
         : m_vertices(vertices), m_indices(indices), m_diffuse(std::move(diffuse)), m_specular(std::move(specular))
     {
         setupMesh();
         generateAABB();
+        generateOBB();
     }
     ~Mesh();
 
@@ -33,6 +34,7 @@ public:
     const AABB& GetLocalAABB() const { return localAABB; }
 
     void generateOBB();
+    const OBB& GetLocalOBB() const { return localOBB; }
 
 private:
     std::vector<Vertex> m_vertices;
@@ -44,6 +46,7 @@ private:
     unsigned int m_VAO, m_VBO, m_EBO;
 
     AABB localAABB;
+    OBB localOBB;
 
     void setupMesh();
 };

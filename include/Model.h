@@ -7,6 +7,7 @@
 #include "Mesh.h"
 #include "Shader.h"
 #include "Texture.h"
+#include "OBB.h"
 
 class Model {
 public:
@@ -14,6 +15,8 @@ public:
     void draw(const Shader* shader);
 
     const AABB& GetLocalAABB() const { return m_localAABB; }
+    const OBB& GetLocalOBB() const { return m_localOBB; }
+
 
 private:
     void processNode(aiNode* node, const aiScene* scene);
@@ -25,6 +28,9 @@ private:
     std::string m_directory;
 
     AABB m_localAABB;
+    OBB m_localOBB;
+
+    std::vector<vec3> m_positions;
 
     float max = std::numeric_limits<float>::max();
     float min = -std::numeric_limits<float>::max();

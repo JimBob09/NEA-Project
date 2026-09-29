@@ -1,13 +1,14 @@
-#include "../include/Model.h"
-#include "../include/Mesh.h"
-#include "../include/Texture.h"
-#include "../include/Shader.h"
 #include <iostream>
 #include <filesystem>
 #include <memory>
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
+#include "../include/Model.h"
+#include "../include/Mesh.h"
+#include "../include/Texture.h"
+#include "../include/Shader.h"
+#include "../include/OBBFit.h"
 
 Model::Model(const std::string& path) {
     Assimp::Importer importer;
@@ -25,6 +26,8 @@ Model::Model(const std::string& path) {
     processNode(scene->mRootNode, scene);
 
     m_localAABB = AABB{ m_minBounds, m_maxBounds };
+    m_localOBB = fitOBB(m_positions, m_localAABB);
+    m_positions.clear();
 }
 
 void Model::processNode(aiNode* node, const aiScene* scene) {
@@ -47,6 +50,7 @@ void Model::processMesh(aiMesh* mesh, const aiScene* scene) {
 
         // Positions
         vertex.position = vec3{ mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z };
+        m_positions.push_back(vertex.position);
 
         // Extremes for AABB
         if (vertex.position.x < m_minBounds.x) m_minBounds.x = vertex.position.x;

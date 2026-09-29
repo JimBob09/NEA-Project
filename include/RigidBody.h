@@ -1,9 +1,9 @@
 #pragma once
+#include <memory>
 #include "vec.h"
 #include "quat.h"
-#include "AABB.h"
+#include "OBB.h"
 #include "Collision.h"
-#include <memory>
 
 struct RigidBody
 {
@@ -21,8 +21,13 @@ struct RigidBody
     float mass = 1.0f;
     float inverseMass = 1.0f;
 
-    std::unique_ptr<ColliderAABB> collider;
+    std::unique_ptr<Collider> collider;
+    bool colliding = false;
+
+    OBB worldOBB;
+    AABB worldAABB;
     
+    void updateBounds();
     void setMass(float m) noexcept;
     void applyForce(const vec3& f) noexcept;
     void applyTorque(const vec3& t) noexcept;
