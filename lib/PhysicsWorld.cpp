@@ -65,8 +65,8 @@ void PhysicsWorld::step(float dt)
         float sum = contact.a->inverseMass + contact.b->inverseMass;
         if (sum == 0) continue;
 
-        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.a->inverseMass / sum);
-        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.b->inverseMass / sum);
+        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.99f) * (contact.a->inverseMass / sum);
+        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.99f) * (contact.b->inverseMass / sum);
         
     }
 
@@ -78,9 +78,24 @@ void PhysicsWorld::step(float dt)
             float speedDif = vec3::dot(contact.b->velocity - contact.a->velocity, contact.normal);
             if (speedDif > 0) continue;
             
-            float impulse = (-(1 + std::min(contact.a->restitution, contact.b->restitution)) * speedDif) / sum;
-            contact.a->velocity -= impulse * contact.normal * contact.a->inverseMass;
-            contact.b->velocity += impulse * contact.normal * contact.b->inverseMass;
+            float normalImpulse = (-(1 + std::min(contact.a->restitution, contact.b->restitution)) * speedDif) / sum;
+            contact.a->velocity -= normalImpulse * contact.normal * contact.a->inverseMass;
+            contact.b->velocity += normalImpulse * contact.normal * contact.b->inverseMass;
+
+            vec3 relV = contact.b->velocity - contact.a->velocity;
+            vec3 tangent = relV - (vec3::dot(relV, contact.normal) * contact.normal);
+
+            if (tangent.length() < 1e-4) continue;
+            tangent = tangent.normalise();
+
+            float tangentImpulse = -vec3::dot(relV, tangent) / sum;
+            float staticFriction = sqrt(contact.a->staticFriction + contact.b->staticFriction);
+            float dynamicFriction = sqrt(contact.a->dynamicFriction + contact.b->dynamicFriction);
+
+            if (std::fabs(tangentImpulse) > staticFriction * normalImpulse) tangentImpulse = -dynamicFriction * normalImpulse; 
+
+            contact.a->velocity -= tangentImpulse * tangent * contact.a->inverseMass;
+            contact.b->velocity += tangentImpulse * tangent * contact.b->inverseMass;
         }
     }
 }

@@ -24,6 +24,9 @@ struct RigidBody
     float linearDamping = 0.99f;
     float restitution = 0.3f;
 
+    float staticFriction = 0.6f;
+    float dynamicFriction = 0.4f;
+
     std::unique_ptr<Collider> collider;
     bool colliding = false;
 
