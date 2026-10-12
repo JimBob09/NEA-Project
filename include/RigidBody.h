@@ -16,12 +16,15 @@ struct RigidBody
     quat orientation = quat::identity();
     vec3 angularVelocity{};
     vec3 torque{};
+    mat3 localInverseInertiaTensor = mat3::identity();
+    mat3 worldInverseInertiaTensor = mat3::identity();
 
     // Mass
     float mass = 1.0f;
     float inverseMass = 1.0f;
 
     float linearDamping = 0.99f;
+    float angularDamping = 0.99f;
     float restitution = 0.3f;
 
     float staticFriction = 0.6f;

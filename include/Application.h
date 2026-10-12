@@ -55,6 +55,7 @@ private:
     RigidBody* m_controlledBody = nullptr;
 
     float m_objectForceMagnitude = 16.0f;
+    float m_objectTorqueMagnitude = 1.0f;
 
     // Timing
     float m_deltaTime = 0.0f;

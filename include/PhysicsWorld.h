@@ -9,6 +9,8 @@ struct Contact {
     RigidBody* b;
     vec3 normal;
     float depth;
+    ContactPoint points[4];
+    int pointCount = 0;
 };
 
 class PhysicsWorld

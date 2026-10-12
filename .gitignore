@@ -368,3 +368,6 @@ build/
 
 # 3D model assets are .obj files too
 !resources/**/*.obj
+
+# Personal notes
+To-Do.txt

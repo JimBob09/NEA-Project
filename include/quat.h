@@ -18,13 +18,24 @@ struct alignas(16) quat
     static quat matToQuat(mat3 mat);
     static mat3 quatToMat(quat quat);
 
+    constexpr quat operator+(const quat& rhs) const;
+    constexpr quat& operator+=(const quat& rhs);
+
+    constexpr quat operator-(const quat& rhs) const;
+    constexpr quat& operator-=(const quat& rhs);
+
+    constexpr quat operator*(float scalar) const;
+    constexpr quat& operator*=(float scalar);
     constexpr quat operator*(const quat& rhs) const;
+
     static constexpr vec3 rotate(const quat& q, const vec3& v);
 
     float length() const;
     quat normalise() const;
     constexpr quat conjugate() const;
 };
+
+constexpr quat operator*(float scalar, const quat& quat);
 
 
 
@@ -131,6 +142,39 @@ inline mat3 quat::quatToMat(quat quat)
     result.at(2, 2) = 1.0f - (xx + yy);
 
     return result;
+}
+
+constexpr quat quat::operator+(const quat& rhs) const
+{
+    return quat(w + rhs.w, x + rhs.x, y + rhs.y, z + rhs.z);
+}
+
+constexpr quat& quat::operator+=(const quat& rhs)
+{
+    (*this) = (*this) + rhs;
+    return *this;
+}
+
+constexpr quat quat::operator-(const quat& rhs) const
+{
+    return quat(w - rhs.w, x - rhs.x, y - rhs.y, z - rhs.z);
+}
+
+constexpr quat& quat::operator-=(const quat& rhs)
+{
+    (*this) = (*this) - rhs;
+    return *this;
+}
+
+constexpr quat quat::operator*(float scalar) const
+{
+    return quat(w * scalar, x * scalar, y * scalar, z * scalar);
+}
+
+constexpr quat& quat::operator*=(float scalar)
+{
+    (*this) = (*this) * scalar;
+    return *this;
 }
 
 constexpr quat quat::operator*(const quat& rhs) const
@@ -274,4 +318,9 @@ constexpr quat quat::conjugate() const
         _mm_store_ps(&result.w, q);
         return result;
     }
+}
+
+constexpr quat operator*(float scalar, const quat& quat)
+{
+    return quat * scalar;
 }

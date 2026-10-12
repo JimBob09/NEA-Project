@@ -57,7 +57,13 @@ void PhysicsWorld::step(float dt)
 
         pair.b1->colliding = true;
         pair.b2->colliding = true;
-        m_contacts.push_back({ pair.b1, pair.b2, result.normal, result.depth });
+
+        Contact contact{ pair.b1, pair.b2, result.normal, result.depth };
+        contact.pointCount = result.pointCount;
+        for (int i = 0; i < result.pointCount; i++) {
+            contact.points[i] = result.contactPoints[i];
+        }
+        m_contacts.push_back(contact);
     }
 
     // Collision Resolution
@@ -65,8 +71,8 @@ void PhysicsWorld::step(float dt)
         float sum = contact.a->inverseMass + contact.b->inverseMass;
         if (sum == 0) continue;
 
-        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.99f) * (contact.a->inverseMass / sum);
-        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.99f) * (contact.b->inverseMass / sum);
+        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.a->inverseMass / sum);
+        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.b->inverseMass / sum);
         
     }
 
@@ -89,8 +95,8 @@ void PhysicsWorld::step(float dt)
             tangent = tangent.normalise();
 
             float tangentImpulse = -vec3::dot(relV, tangent) / sum;
-            float staticFriction = sqrt(contact.a->staticFriction + contact.b->staticFriction);
-            float dynamicFriction = sqrt(contact.a->dynamicFriction + contact.b->dynamicFriction);
+            float staticFriction = sqrt(contact.a->staticFriction * contact.b->staticFriction);
+            float dynamicFriction = sqrt(contact.a->dynamicFriction * contact.b->dynamicFriction);
 
             if (std::fabs(tangentImpulse) > staticFriction * normalImpulse) tangentImpulse = -dynamicFriction * normalImpulse; 
 

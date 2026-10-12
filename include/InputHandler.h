@@ -50,17 +50,29 @@ public:
             camera.rotateRoll(camera.rollSpeed * dt);
     }
 
-    void handleObjectForce(GLFWwindow* window, RigidBody& body, float forceMagnitude) const {
+    void handleObjectForce(GLFWwindow* window, RigidBody& body, float forceMagnitude, float torqueMagnitude) const {
         vec3 inputDir{};
+        vec3 inputOr{};
 
-        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)            inputDir.z -= 1.0f;
-        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)          inputDir.z += 1.0f;
-        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)          inputDir.x -= 1.0f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)         inputDir.x += 1.0f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS)   inputDir.y += 1.0f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) inputDir.y -= 1.0f;
+        if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT)) {
+            if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)            inputOr.x -= 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)          inputOr.x += 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)          inputOr.y -= 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)         inputOr.y += 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS)   inputOr.z -= 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) inputOr.z += 1.0f;
+        } else {
+            if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)            inputDir.z -= 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)          inputDir.z += 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)          inputDir.x -= 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)         inputDir.x += 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS)   inputDir.y += 1.0f;
+            if (glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS) inputDir.y -= 1.0f;
+        }
 
         if (inputDir.length() > 0.0f)
             body.applyForce(inputDir.normalise() * forceMagnitude);
+        if (inputOr.length() > 0.0f)
+            body.applyTorque(inputOr.normalise() * torqueMagnitude);
     }
 };

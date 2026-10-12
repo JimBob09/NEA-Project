@@ -69,7 +69,20 @@ void Application::initScene() {
     cubeBody->position = vec3{ 0.0f, 0.0f, 0.0f };
     cubeBody->collider = std::make_unique<Collider>();
     cubeBody->collider->localOBB = m_cubeMesh->GetLocalOBB();
+    cubeBody->setMass(1.0f);
     m_controlledBody = cubeBody;
+
+    RigidBody* cubeBody2 = m_physicsWorld.createBody();
+    cubeBody2->position = vec3{ 1.0f, 0.0f, -1.0f };
+    cubeBody2->collider = std::make_unique<Collider>();
+    cubeBody2->collider->localOBB = m_cubeMesh->GetLocalOBB();
+    cubeBody2->setMass(2.0f);
+
+    RigidBody* cubeBody3 = m_physicsWorld.createBody();
+    cubeBody3->position = vec3{ 1.1f, 2.0f, -1.2f };
+    cubeBody3->collider = std::make_unique<Collider>();
+    cubeBody3->collider->localOBB = m_cubeMesh->GetLocalOBB();
+    cubeBody3->setMass(2.0f);
 
     // RigidBody* sofaBody = m_physicsWorld.createBody();
     // sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
@@ -83,9 +96,9 @@ void Application::initScene() {
 
     RigidBody* floorBody = m_physicsWorld.createBody();
     floorBody->position = vec3{ 0.0f, -1.25f, 0.0f };
-    floorBody->setMass(0.0f);
     floorBody->collider = std::make_unique<Collider>();
     floorBody->collider->localOBB = floorOBB;
+    floorBody->setMass(0.0f);
 
     // Light
     m_sceneObjects.push_back({
@@ -110,6 +123,26 @@ void Application::initScene() {
         .specularMap = m_specularMap.get(),
         .shader = m_objectShader.get(),
         .body = cubeBody,
+        .color = vec3{1.0f, 0.5f, 0.31f}
+        });
+
+    m_sceneObjects.push_back({
+        .mesh = m_cubeMesh.get(),
+        .model = nullptr,
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_objectShader.get(),
+        .body = cubeBody2,
+        .color = vec3{1.0f, 0.5f, 0.31f}
+        });
+
+    m_sceneObjects.push_back({
+        .mesh = m_cubeMesh.get(),
+        .model = nullptr,
+        .diffuseMap = m_diffuseMap.get(),
+        .specularMap = m_specularMap.get(),
+        .shader = m_objectShader.get(),
+        .body = cubeBody3,
         .color = vec3{1.0f, 0.5f, 0.31f}
         });
 
@@ -161,7 +194,7 @@ void Application::run() {
 void Application::handleInput(float deltaTime) {
     m_input.handleKeyboard(m_window, deltaTime);
 
-    if (m_controlledBody) m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude);
+    if (m_controlledBody) m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude, m_objectTorqueMagnitude);
 }
 
 void Application::updatePhysics(float dt) {
@@ -265,6 +298,19 @@ void Application::render() {
     }
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+    // Contact points
+    glDisable(GL_DEPTH_TEST);
+    for (const Contact& contact : m_physicsWorld.contacts()) {
+        for (int i = 0; i < contact.pointCount; i++) {
+            mat4 pointModel = mat4::translate(contact.points[i].pos)
+                            * mat4::scale(vec3{ 0.05f, 0.05f, 0.05f });
+            m_lightShader->setMat4("uModel", pointModel);
+            m_lightShader->setVec3("uObjectColor", vec3{ 0.0f, 0.5f, 1.0f });
+            m_AABBMesh->draw(m_lightShader.get());
+        }
+    }
+    glEnable(GL_DEPTH_TEST);
 }
 
 void Application::updatePerformanceCounter() {
