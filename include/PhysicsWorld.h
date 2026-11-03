@@ -25,4 +25,5 @@ public:
 private:
     std::vector<std::unique_ptr<RigidBody>> m_bodies; 
     std::vector<Contact> m_contacts;
+    std::vector<Contact> m_previousContacts;
 };

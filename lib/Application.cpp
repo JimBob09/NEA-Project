@@ -1,3 +1,4 @@
+#include <random>
 #include "../include/Application.h"
 #include "../include/Primitives.h"
 #include "../include/Collision.h"
@@ -65,31 +66,35 @@ void Application::initScene() {
     m_objectShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/objectShader.fs");
     m_lightShader = std::make_unique<Shader>("shaders/shader.vs", "shaders/lightShader.fs");
 
-    RigidBody* cubeBody = m_physicsWorld.createBody();
-    cubeBody->position = vec3{ 0.0f, 0.0f, 0.0f };
-    cubeBody->collider = std::make_unique<Collider>();
-    cubeBody->collider->localOBB = m_cubeMesh->GetLocalOBB();
-    cubeBody->setMass(1.0f);
-    m_controlledBody = cubeBody;
+    std::random_device rd1;
+    std::mt19937 gen1(rd1());
+    std::uniform_real_distribution<> dis1(-45, 45);
 
-    RigidBody* cubeBody2 = m_physicsWorld.createBody();
-    cubeBody2->position = vec3{ 1.0f, 0.0f, -1.0f };
-    cubeBody2->collider = std::make_unique<Collider>();
-    cubeBody2->collider->localOBB = m_cubeMesh->GetLocalOBB();
-    cubeBody2->setMass(2.0f);
+    std::random_device rd2;
+    std::mt19937 gen2(rd2());
+    std::uniform_real_distribution<> dis2(0, 100);
 
-    RigidBody* cubeBody3 = m_physicsWorld.createBody();
-    cubeBody3->position = vec3{ 1.1f, 2.0f, -1.2f };
-    cubeBody3->collider = std::make_unique<Collider>();
-    cubeBody3->collider->localOBB = m_cubeMesh->GetLocalOBB();
-    cubeBody3->setMass(2.0f);
+    std::random_device rd3;
+    std::mt19937 gen3(rd3());
+    std::uniform_real_distribution<> dis3(-45, 45);
+
+    const int cubeCount = 1000;
+    RigidBody* cubeBodies[cubeCount];
+    for (int i = 0; i < cubeCount; i++) {
+        cubeBodies[i] = m_physicsWorld.createBody();
+        cubeBodies[i]->position = vec3{ (float)dis1(gen1), (float)dis2(gen2), (float)dis3(gen3) };
+        cubeBodies[i]->collider = std::make_unique<Collider>();
+        cubeBodies[i]->collider->localOBB = m_cubeMesh->GetLocalOBB();
+        cubeBodies[i]->setMass(1.0f);
+    }
+    m_controlledBody = cubeBodies[0];
 
     // RigidBody* sofaBody = m_physicsWorld.createBody();
     // sofaBody->position = vec3{ -3.0f, 1.0f, -1.0f };
     // sofaBody->collider = std::make_unique<Collider>();
     // sofaBody->collider->localOBB = m_sofaModel->GetLocalOBB();
 
-    vec3 floorScale{ 10.0f, 0.5f, 10.0f };
+    vec3 floorScale{ 100.0f, 0.5f, 100.0f };
     OBB floorOBB = m_cubeMesh->GetLocalOBB();
     floorOBB.centre = floorOBB.centre * floorScale;
     floorOBB.extents = floorOBB.extents * floorScale;
@@ -116,35 +121,17 @@ void Application::initScene() {
         });
 
     // Primitive Cube
-    m_sceneObjects.push_back({
-        .mesh = m_cubeMesh.get(),
-        .model = nullptr,
-        .diffuseMap = m_diffuseMap.get(),
-        .specularMap = m_specularMap.get(),
-        .shader = m_objectShader.get(),
-        .body = cubeBody,
-        .color = vec3{1.0f, 0.5f, 0.31f}
-        });
-
-    m_sceneObjects.push_back({
-        .mesh = m_cubeMesh.get(),
-        .model = nullptr,
-        .diffuseMap = m_diffuseMap.get(),
-        .specularMap = m_specularMap.get(),
-        .shader = m_objectShader.get(),
-        .body = cubeBody2,
-        .color = vec3{1.0f, 0.5f, 0.31f}
-        });
-
-    m_sceneObjects.push_back({
-        .mesh = m_cubeMesh.get(),
-        .model = nullptr,
-        .diffuseMap = m_diffuseMap.get(),
-        .specularMap = m_specularMap.get(),
-        .shader = m_objectShader.get(),
-        .body = cubeBody3,
-        .color = vec3{1.0f, 0.5f, 0.31f}
-        });
+    for (int i = 0; i < cubeCount; i++) {
+        m_sceneObjects.push_back({
+            .mesh = m_cubeMesh.get(),
+            .model = nullptr,
+            .diffuseMap = m_diffuseMap.get(),
+            .specularMap = m_specularMap.get(),
+            .shader = m_objectShader.get(),
+            .body = cubeBodies[i],
+            .color = vec3{1.0f, 0.5f, 0.31f}
+            });
+    }
 
     // Floor
     m_sceneObjects.push_back({
@@ -228,8 +215,8 @@ void Application::render() {
     m_objectShader->setVec3("uLight.diffuse", vec3{ 0.5f, 0.5f, 0.5f });
     m_objectShader->setVec3("uLight.specular", vec3{ 1.0f, 1.0f, 1.0f });
     m_objectShader->setFloat("uLight.constant", 1.0f);
-    m_objectShader->setFloat("uLight.linear", 0.09f);
-    m_objectShader->setFloat("uLight.quadratic", 0.032f);
+    m_objectShader->setFloat("uLight.linear", 0.09f * 0.0f);
+    m_objectShader->setFloat("uLight.quadratic", 0.032f * 0.0f);
 
     m_lightShader->use();
     m_lightShader->setMat4("uView", view);
@@ -255,7 +242,7 @@ void Application::render() {
         if (obj.model) obj.model->draw(obj.shader);
         else if (obj.mesh) obj.mesh->draw(obj.shader);
     }
-
+    /*
     // Draw AABB's
     glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
@@ -311,6 +298,7 @@ void Application::render() {
         }
     }
     glEnable(GL_DEPTH_TEST);
+    */
 }
 
 void Application::updatePerformanceCounter() {

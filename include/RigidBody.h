@@ -33,6 +33,9 @@ struct RigidBody
     std::unique_ptr<Collider> collider;
     bool colliding = false;
 
+    bool asleep = false;
+    float sleepTimer = 0.0f;
+
     OBB worldOBB;
     AABB worldAABB;
     
@@ -41,5 +44,6 @@ struct RigidBody
     void applyForce(const vec3& f) noexcept;
     void applyTorque(const vec3& t) noexcept;
     void clearAccumulators() noexcept;
+    void wake() noexcept;
     void integrate(float dt) noexcept;
 };

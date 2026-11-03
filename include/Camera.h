@@ -5,7 +5,7 @@
 
 struct Camera
 {
-    vec3 position{ 0.0f, 0.0f, 3.0f };
+    vec3 position{ 0.0f, 15.0f, 70.0f };
     quat orientation = quat::identity();
 
     const float speed = 3.0f;

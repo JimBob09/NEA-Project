@@ -5,6 +5,9 @@ void RigidBody::updateBounds()
     if (!collider) return;
 	worldOBB = collider->getWorldOBB(position, orientation);
 	worldAABB = worldOBB.toAABB();
+
+    mat3 R = quat::quatToMat(orientation * collider->localOBB.orientation);
+    worldInverseInertiaTensor = R * localInverseInertiaTensor * R.transpose(); 
 }
 
 void RigidBody::setMass(float m) noexcept 
@@ -19,14 +22,22 @@ void RigidBody::setMass(float m) noexcept
 
 }
 
-void RigidBody::applyForce(const vec3& f) noexcept 
+void RigidBody::applyForce(const vec3& f) noexcept
 {
 	force += f;
+	wake();
 }
 
 void RigidBody::applyTorque(const vec3& t) noexcept
 {
 	torque += t;
+	wake();
+}
+
+void RigidBody::wake() noexcept
+{
+	asleep = false;
+	sleepTimer = 0.0f;
 }
 
 void RigidBody::clearAccumulators() noexcept 
@@ -37,7 +48,7 @@ void RigidBody::clearAccumulators() noexcept
 
 void RigidBody::integrate(float dt) noexcept
 {
-	if (inverseMass > 0.0f)
+	if (inverseMass > 0.0f && !asleep)
 	{
         // Linear
 		vec3 acceleration = force * inverseMass;
@@ -46,9 +57,6 @@ void RigidBody::integrate(float dt) noexcept
 		position += velocity * dt;
 
         // Rotational
-        mat3 R = quat::quatToMat(orientation * collider->localOBB.orientation);
-        worldInverseInertiaTensor = R * localInverseInertiaTensor * R.transpose(); 
-
         vec3 angularAcceleration = worldInverseInertiaTensor * torque;
         angularVelocity += angularAcceleration * dt;
 		angularVelocity *= std::pow(angularDamping, dt * 60.0f);

@@ -22,6 +22,9 @@ struct Face {
 struct ContactPoint {
     vec3 pos;
     float depth;
+    float normalImpulse = 0.0f;
+    float tangentImpulse[2] = { 0.0f, 0.0f };
+    float bounce = 0.0f;
 };
 
 struct CollisionResult {

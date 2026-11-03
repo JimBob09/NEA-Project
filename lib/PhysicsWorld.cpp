@@ -6,6 +6,52 @@ struct CollisionPair {
     RigidBody* b2;
 };
 
+static bool isActive(const RigidBody* body)
+{
+    return body->inverseMass > 0.0f && !body->asleep;
+}
+
+static float activeInverseMass(const RigidBody* body)
+{
+    return isActive(body) ? body->inverseMass : 0.0f;
+}
+
+static mat3 activeInverseInertia(const RigidBody* body)
+{
+    return isActive(body) ? body->worldInverseInertiaTensor : mat3::zero();
+}
+
+static void tangentBasis(const vec3& n, vec3& t1, vec3& t2)
+{
+    if (std::abs(n.x) >= 0.57735f) t1 = vec3{ n.y, -n.x, 0.0f }.normalise();
+    else t1 = vec3{ 0.0f, n.z, -n.y }.normalise();
+    t2 = cross(n, t1);
+}
+
+static vec3 relativeVelocity(const RigidBody* a, const RigidBody* b, const vec3& rA, const vec3& rB)
+{
+    return (b->velocity + cross(b->angularVelocity, rB)) - (a->velocity + cross(a->angularVelocity, rA));
+}
+
+static float denominator(const RigidBody* a, const RigidBody* b, const vec3& rA, const vec3& rB, const vec3& dir)
+{
+    return activeInverseMass(a) + activeInverseMass(b)
+         + vec3::dot(dir, cross(activeInverseInertia(a) * cross(rA, dir), rA)
+                        + cross(activeInverseInertia(b) * cross(rB, dir), rB));
+}
+
+static void applyImpulse(RigidBody* a, RigidBody* b, const vec3& rA, const vec3& rB, const vec3& J)
+{
+    if (isActive(a)) {
+        a->velocity -= J * a->inverseMass;
+        a->angularVelocity -= a->worldInverseInertiaTensor * cross(rA, J);
+    }
+    if (isActive(b)) {
+        b->velocity += J * b->inverseMass;
+        b->angularVelocity += b->worldInverseInertiaTensor * cross(rB, J);
+    }
+}
+
 RigidBody* PhysicsWorld::createBody()
 {
     m_bodies.push_back(std::make_unique<RigidBody>());
@@ -17,8 +63,8 @@ void PhysicsWorld::step(float dt)
     // Integration
     for (auto& body : m_bodies)
     {
-        if (body->inverseMass > 0.0f)
-            body->applyForce(gravity * body->mass);
+        if (isActive(body.get()))
+            body->force += gravity * body->mass;
 
         body->integrate(dt);
     }
@@ -66,42 +112,124 @@ void PhysicsWorld::step(float dt)
         m_contacts.push_back(contact);
     }
 
-    // Collision Resolution
-    for (const Contact& contact : m_contacts) {
-        float sum = contact.a->inverseMass + contact.b->inverseMass;
-        if (sum == 0) continue;
-
-        contact.a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.a->inverseMass / sum);
-        contact.b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (contact.b->inverseMass / sum);
-        
+    bool woke = true;
+    while (woke) {
+        woke = false;
+        for (Contact& contact : m_contacts) {
+            if (isActive(contact.a) && contact.b->asleep) { contact.b->wake(); woke = true; }
+            if (isActive(contact.b) && contact.a->asleep) { contact.a->wake(); woke = true; }
+        }
     }
 
-    for (int i = 0; i < 8; i++) {
+    for (Contact& contact : m_contacts) {
+        for (const Contact& previous : m_previousContacts) {
+            if (previous.a != contact.a || previous.b != contact.b) continue;
+
+            for (int p = 0; p < contact.pointCount; p++) {
+                for (int q = 0; q < previous.pointCount; q++) {
+                    vec3 offset = contact.points[p].pos - previous.points[q].pos;
+                    if (vec3::dot(offset, offset) < 0.0004f) {
+                        contact.points[p].normalImpulse = previous.points[q].normalImpulse;
+                        contact.points[p].tangentImpulse[0] = previous.points[q].tangentImpulse[0];
+                        contact.points[p].tangentImpulse[1] = previous.points[q].tangentImpulse[1];
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+    }
+
+    // Collision Resolution
+    for (Contact& contact : m_contacts) {
+        RigidBody* a = contact.a;
+        RigidBody* b = contact.b;
+        if (!isActive(a) && !isActive(b)) continue;
+
+        float sum = activeInverseMass(a) + activeInverseMass(b);
+        a->position -= contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (activeInverseMass(a) / sum);
+        b->position += contact.normal * (std::max(contact.depth - 0.005f, 0.0f) * 0.8f) * (activeInverseMass(b) / sum);
+
+        const vec3& n = contact.normal;
+        vec3 tangents[2];
+        tangentBasis(n, tangents[0], tangents[1]);
+        float restitution = std::min(a->restitution, b->restitution);
+
+        for (int p = 0; p < contact.pointCount; p++) {
+            ContactPoint& point = contact.points[p];
+            vec3 rA = point.pos - a->position;
+            vec3 rB = point.pos - b->position;
+
+            float speedDif = vec3::dot(relativeVelocity(a, b, rA, rB), n);
+            point.bounce = (speedDif < -1.0f) ? -restitution * speedDif : 0.0f;
+
+            vec3 J = n * point.normalImpulse + tangents[0] * point.tangentImpulse[0] + tangents[1] * point.tangentImpulse[1];
+            applyImpulse(a, b, rA, rB, J);
+        }
+    }
+
+    for (int i = 0; i < 10; i++) {
+        for (Contact& contact : m_contacts) {
+            RigidBody* a = contact.a;
+            RigidBody* b = contact.b;
+            if (!isActive(a) && !isActive(b)) continue;
+
+            const vec3& n = contact.normal;
+            vec3 tangents[2];
+            tangentBasis(n, tangents[0], tangents[1]);
+            float friction = sqrt(a->staticFriction * b->staticFriction);
+
+            for (int p = 0; p < contact.pointCount; p++) {
+                ContactPoint& point = contact.points[p];
+                vec3 rA = point.pos - a->position;
+                vec3 rB = point.pos - b->position;
+
+                float speedDif = vec3::dot(relativeVelocity(a, b, rA, rB), n);
+                float normalImpulse = (point.bounce - speedDif) / denominator(a, b, rA, rB, n);
+
+                float oldNormal = point.normalImpulse;
+                point.normalImpulse = std::max(oldNormal + normalImpulse, 0.0f);
+                applyImpulse(a, b, rA, rB, n * (point.normalImpulse - oldNormal));
+
+                float maxFriction = friction * point.normalImpulse;
+                for (int k = 0; k < 2; k++) {
+                    float slide = vec3::dot(relativeVelocity(a, b, rA, rB), tangents[k]);
+                    float tangentImpulse = -slide / denominator(a, b, rA, rB, tangents[k]);
+
+                    float oldTangent = point.tangentImpulse[k];
+                    point.tangentImpulse[k] = std::clamp(oldTangent + tangentImpulse, -maxFriction, maxFriction);
+                    applyImpulse(a, b, rA, rB, tangents[k] * (point.tangentImpulse[k] - oldTangent));
+                }
+            }
+        }
+    }
+
+    m_previousContacts = m_contacts;
+
+    for (auto& body : m_bodies) {
+        if (!isActive(body.get())) continue;
+
+        bool still = vec3::dot(body->velocity, body->velocity) < 0.0025f
+                  && vec3::dot(body->angularVelocity, body->angularVelocity) < 0.0025f;
+        body->sleepTimer = still ? body->sleepTimer + dt : 0.0f;
+    }
+
+    bool blocked = true;
+    while (blocked) {
+        blocked = false;
         for (const Contact& contact : m_contacts) {
-            float sum = contact.a->inverseMass + contact.b->inverseMass;
-            if (sum == 0) continue;
+            if (!isActive(contact.a) || !isActive(contact.b)) continue;
 
-            float speedDif = vec3::dot(contact.b->velocity - contact.a->velocity, contact.normal);
-            if (speedDif > 0) continue;
-            
-            float normalImpulse = (-(1 + std::min(contact.a->restitution, contact.b->restitution)) * speedDif) / sum;
-            contact.a->velocity -= normalImpulse * contact.normal * contact.a->inverseMass;
-            contact.b->velocity += normalImpulse * contact.normal * contact.b->inverseMass;
+            if (contact.a->sleepTimer <= 0.5f && contact.b->sleepTimer > 0.5f) { contact.b->sleepTimer = 0.5f; blocked = true; }
+            if (contact.b->sleepTimer <= 0.5f && contact.a->sleepTimer > 0.5f) { contact.a->sleepTimer = 0.5f; blocked = true; }
+        }
+    }
 
-            vec3 relV = contact.b->velocity - contact.a->velocity;
-            vec3 tangent = relV - (vec3::dot(relV, contact.normal) * contact.normal);
-
-            if (tangent.length() < 1e-4) continue;
-            tangent = tangent.normalise();
-
-            float tangentImpulse = -vec3::dot(relV, tangent) / sum;
-            float staticFriction = sqrt(contact.a->staticFriction * contact.b->staticFriction);
-            float dynamicFriction = sqrt(contact.a->dynamicFriction * contact.b->dynamicFriction);
-
-            if (std::fabs(tangentImpulse) > staticFriction * normalImpulse) tangentImpulse = -dynamicFriction * normalImpulse; 
-
-            contact.a->velocity -= tangentImpulse * tangent * contact.a->inverseMass;
-            contact.b->velocity += tangentImpulse * tangent * contact.b->inverseMass;
+    for (auto& body : m_bodies) {
+        if (isActive(body.get()) && body->sleepTimer > 0.5f) {
+            body->asleep = true;
+            body->velocity = vec3{ 0.0f, 0.0f, 0.0f };
+            body->angularVelocity = vec3{ 0.0f, 0.0f, 0.0f };
         }
     }
 }
