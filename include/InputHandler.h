@@ -1,5 +1,6 @@
 #pragma once
 #include <GLFW/glfw3.h>
+#include "imgui.h"
 #include "Camera.h"
 #include "RigidBody.h"
 
@@ -7,11 +8,31 @@ class InputHandler {
 public:
     Camera& camera;
     float lastX = 400.0f, lastY = 300.0f;
+    double currentX, currentY;
     bool firstMouse = true;
+    bool looking = false;
 
     InputHandler(Camera& cam) : camera(cam) {}
 
+    void updateCursorMode(GLFWwindow* window)
+    {
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) && !looking && !ImGui::GetIO().WantCaptureMouse) {
+            glfwGetCursorPos(window, &currentX, &currentY);
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+            looking = true;
+            firstMouse = true;
+            ImGui::SetWindowFocus(nullptr);
+        } else if (!glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) && looking) {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+            looking = false;
+            glfwSetCursorPos(window, currentX, currentY);
+        }
+    }
+
     void handleMouse(float xpos, float ypos) {
+        if (!looking) return;
+
         if (firstMouse) {
             lastX = xpos;
             lastY = ypos;
@@ -31,23 +52,27 @@ public:
     }
 
     void handleKeyboard(GLFWwindow* window, float dt) {
-        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-            glfwSetWindowShouldClose(window, true);
+        if (!ImGui::GetIO().WantCaptureKeyboard) {
+            if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS && glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS)
+                glfwSetWindowShouldClose(window, true);
+        }
 
-        float velocity = camera.speed * dt;
+        if (looking) {
+            float velocity = camera.speed * dt;
 
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-            camera.position += camera.front() * velocity;
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-            camera.position -= camera.front() * velocity;
-        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-            camera.position -= camera.right() * velocity;
-        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-            camera.position += camera.right() * velocity;
-        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-            camera.rotateRoll(-camera.rollSpeed * dt);
-        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-            camera.rotateRoll(camera.rollSpeed * dt);
+            if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+                camera.position += camera.front() * velocity;
+            if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+                camera.position -= camera.front() * velocity;
+            if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+                camera.position -= camera.right() * velocity;
+            if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+                camera.position += camera.right() * velocity;
+            if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+                camera.rotateRoll(-camera.rollSpeed * dt);
+            if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+                camera.rotateRoll(camera.rollSpeed * dt);
+        }
     }
 
     void handleObjectForce(GLFWwindow* window, RigidBody& body, float forceMagnitude, float torqueMagnitude) const {

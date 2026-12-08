@@ -24,9 +24,10 @@ private:
 
     // Loop steps
     void handleInput(float deltaTime);
-    void render();
     void updatePhysics(float dt);
     void syncTransforms();
+    void drawUI();
+    void render();
     void updatePerformanceCounter();
 
     // Window data

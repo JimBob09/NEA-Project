@@ -1,4 +1,7 @@
 #include <random>
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 #include "../include/Application.h"
 #include "../include/Primitives.h"
 #include "../include/Collision.h"
@@ -20,6 +23,9 @@ Application::Application(int width, int height, const char* title)
 }
 
 Application::~Application() {
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
     glfwDestroyWindow(m_window);
     glfwTerminate();
 }
@@ -39,9 +45,22 @@ void Application::initWindow(int width, int height, const char* title) {
     glfwSetFramebufferSizeCallback(m_window, framebuffer_size_callback);
     glfwSetCursorPosCallback(m_window, mouse_callback);
 
-    glfwSetInputMode(m_window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-
     glEnable(GL_DEPTH_TEST);
+
+    // ImGui
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.IniFilename = nullptr;
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImGui::StyleColorsDark();
+    style.FrameRounding = 3.0f;
+    style.GrabRounding = 3.0f;
+
+    ImGui_ImplGlfw_InitForOpenGL(m_window, true);
+    ImGui_ImplOpenGL3_Init("#version 330");
 }
 
 void Application::initScene() {
@@ -68,7 +87,7 @@ void Application::initScene() {
 
     std::random_device rd1;
     std::mt19937 gen1(rd1());
-    std::uniform_real_distribution<> dis1(-45, 45);
+    std::uniform_real_distribution<> dis1(-1, 1);
 
     std::random_device rd2;
     std::mt19937 gen2(rd2());
@@ -76,9 +95,9 @@ void Application::initScene() {
 
     std::random_device rd3;
     std::mt19937 gen3(rd3());
-    std::uniform_real_distribution<> dis3(-45, 45);
+    std::uniform_real_distribution<> dis3(-1.0, 1);
 
-    const int cubeCount = 1000;
+    const int cubeCount = 5;
     RigidBody* cubeBodies[cubeCount];
     for (int i = 0; i < cubeCount; i++) {
         cubeBodies[i] = m_physicsWorld.createBody();
@@ -162,6 +181,14 @@ void Application::initScene() {
 void Application::run() {
     m_lastFrame = static_cast<float>(glfwGetTime());
     while (!glfwWindowShouldClose(m_window)) {
+        glfwPollEvents();
+
+        // Start the ImGui frame
+        ImGui_ImplOpenGL3_NewFrame();
+        ImGui_ImplGlfw_NewFrame();
+        ImGui::NewFrame();
+
+        // FPS calculation
         float currentFrame = static_cast<float>(glfwGetTime());
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
@@ -170,18 +197,22 @@ void Application::run() {
         updatePhysics(std::min(m_deltaTime, 1.0f / 30.0f));
         syncTransforms();
 
+        drawUI();
         render();
+        ImGui::Render();
+        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
         updatePerformanceCounter();
 
         glfwSwapBuffers(m_window);
-        glfwPollEvents();
     }
 }
 
 void Application::handleInput(float deltaTime) {
+    m_input.updateCursorMode(m_window);
     m_input.handleKeyboard(m_window, deltaTime);
 
-    if (m_controlledBody) m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude, m_objectTorqueMagnitude);
+    if (m_controlledBody && !ImGui::GetIO().WantCaptureKeyboard) m_input.handleObjectForce(m_window, *m_controlledBody, m_objectForceMagnitude, m_objectTorqueMagnitude);
 }
 
 void Application::updatePhysics(float dt) {
@@ -299,6 +330,10 @@ void Application::render() {
     }
     glEnable(GL_DEPTH_TEST);
     */
+}
+
+void Application::drawUI() {
+    ImGui::ShowDemoWindow();
 }
 
 void Application::updatePerformanceCounter() {
