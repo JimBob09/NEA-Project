@@ -47,10 +47,10 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
-resources/** linguist-vendered
+resources/** linguist-vendored
 resources/** linguist-generated=true
 resources/** -diff
-Libraries/** linguist-vendered
+Libraries/** linguist-vendored
 Libraries/** linguist-generated=true
 Libraries/** -diff
 Libraries/** filter=lfs diff=lfs merge=lfs -text
