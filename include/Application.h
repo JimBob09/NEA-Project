@@ -7,6 +7,7 @@
 #include "InputHandler.h"
 #include "RenderObject.h"
 #include "PhysicsWorld.h"
+#include "States.h"
 
 class Application {
 public:
@@ -63,4 +64,7 @@ private:
     float m_lastFrame = 0.0f;
     double m_lastTime = 0.0;
     int m_nbFrames = 0;
+
+    // State
+    State state = State::Edit;
 };

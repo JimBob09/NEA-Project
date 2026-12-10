@@ -1,3 +1,4 @@
+#include <vector>
 #include "../include/PhysicsWorld.h"
 #include "../include/Collision.h"
 
@@ -232,4 +233,9 @@ void PhysicsWorld::step(float dt)
             body->angularVelocity = vec3{ 0.0f, 0.0f, 0.0f };
         }
     }
+}
+
+void PhysicsWorld::saveState()
+{
+    //m_snapshot.assign(m_bodies.begin(), m_bodies.end());
 }
