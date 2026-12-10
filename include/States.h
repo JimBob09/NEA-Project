@@ -10,10 +10,9 @@ enum class State {
 
 struct BodyState {
     vec3 position{};
-    vec3 velocity{};
-    vec3 force{};
-
     quat orientation = quat::identity();
+    vec3 velocity{};
     vec3 angularVelocity{};
-    vec3 torque{};
+    bool asleep;
+    float sleepTimer;
 };

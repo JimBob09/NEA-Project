@@ -3,6 +3,7 @@
 #include <memory>
 #include "vec.h"
 #include "RigidBody.h"
+#include "States.h"
 
 struct Contact {
     RigidBody* a;
@@ -27,7 +28,7 @@ public:
 
 private:
     std::vector<std::unique_ptr<RigidBody>> m_bodies; 
-    std::vector<std::unique_ptr<RigidBody>> m_snapshot;
+    std::vector<State> m_snapshot;
     std::vector<Contact> m_contacts;
     std::vector<Contact> m_previousContacts;
 };
