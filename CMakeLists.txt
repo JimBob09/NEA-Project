@@ -1,15 +1,63 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.24)
 project(PhysicsEngine LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(ASSIMP_ROOT "C:/Users/DELL/assimp" CACHE PATH "Root of the Assimp build tree")
-set(ASSIMP_LIB "${ASSIMP_ROOT}/lib/Debug/assimp-vc145-mtd.lib")
-set(ASSIMP_DLL "${ASSIMP_ROOT}/bin/Debug/assimp-vc145-mtd.dll")
+# Put the exe (and any DLLs) in the top of the build dir.
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
+# -----------------------------------------------------------------------------
+# Third-party dependencies, downloaded and built from source on first configure
+# (needs git + internet once; afterwards they live in the build dir).
+# This means no machine-specific paths or prebuilt .lib files, so the project
+# builds with clang, MSVC or GCC on any PC.
+# -----------------------------------------------------------------------------
+include(FetchContent)
+
+# Build everything as static libs -> no DLLs to copy next to the exe.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+# GLFW
+set(GLFW_BUILD_DOCS     OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS    OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_INSTALL        OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG        3.4
+    GIT_SHALLOW    TRUE
+    SYSTEM
+)
+
+# Assimp: only the OBJ importer is needed, which keeps the build quick.
+set(ASSIMP_BUILD_TESTS                     OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS              OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_SAMPLES                   OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL                         OFF CACHE BOOL "" FORCE)
+set(ASSIMP_NO_EXPORT                       ON  CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT  OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_OBJ_IMPORTER              ON  CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ZLIB                      ON  CACHE BOOL "" FORCE)
+set(ASSIMP_WARNINGS_AS_ERRORS              OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INJECT_DEBUG_POSTFIX            OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(assimp
+    GIT_REPOSITORY https://github.com/assimp/assimp.git
+    GIT_TAG        v6.0.6
+    GIT_SHALLOW    TRUE
+    SYSTEM
+)
+
+FetchContent_MakeAvailable(glfw assimp)
+
+find_package(OpenGL REQUIRED)
+
+# -----------------------------------------------------------------------------
+# The engine
+# -----------------------------------------------------------------------------
 add_executable(PhysicsEngine
     cli/Main.cpp
     lib/Application.cpp
@@ -32,25 +80,35 @@ add_executable(PhysicsEngine
 
 target_include_directories(PhysicsEngine PRIVATE
     include
+)
+# Vendored third-party headers: SYSTEM so their warnings don't drown ours.
+target_include_directories(PhysicsEngine SYSTEM PRIVATE
     Libraries/include
     Libraries/include/imgui
     Libraries/include/imgui/backends
-    "${ASSIMP_ROOT}/include"
 )
 
 target_link_libraries(PhysicsEngine PRIVATE
-    "${CMAKE_SOURCE_DIR}/Libraries/lib/glfw3.lib"
-    opengl32
-    "${ASSIMP_LIB}"
+    glfw
+    assimp::assimp
+    OpenGL::GL
 )
 
 if(MSVC)
-    target_compile_options(PhysicsEngine PRIVATE /W3 /permissive- /sdl)
-    target_compile_definitions(PhysicsEngine PRIVATE _CONSOLE)
-    target_compile_options(PhysicsEngine PRIVATE $<$<CONFIG:Release>:/arch:SSE4.2>)
+    # cl.exe or clang-cl
+    target_compile_options(PhysicsEngine PRIVATE /W3 /permissive- /arch:SSE4.2)
+else()
+    # clang / gcc. The SIMD code in vec/quat/mat uses SSE3 + SSE4.1 intrinsics
+    # (_mm_addsub_ps, _mm_dp_ps); unlike MSVC, clang/gcc refuse to compile those
+    # unless the instruction set is enabled. Every x86-64 CPU since ~2009 has it.
+    target_compile_options(PhysicsEngine PRIVATE -Wall -msse4.2)
+    # Third-party code is not ours to fix: silence its warnings.
+    foreach(dep assimp zlibstatic)
+        if(TARGET ${dep})
+            target_compile_options(${dep} PRIVATE -w)
+        endif()
+    endforeach()
 endif()
 
-add_custom_command(TARGET PhysicsEngine POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${ASSIMP_DLL}" "$<TARGET_FILE_DIR:PhysicsEngine>"
-)
+# Shaders and resources are loaded by relative path, so run from the project
+# root: .\build\debug\PhysicsEngine.exe

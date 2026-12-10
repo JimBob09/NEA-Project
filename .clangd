@@ -1,12 +1,11 @@
 CompileFlags:
-  CompilationDatabase: build
+  CompilationDatabase: build/debug
 
 ---
 # Headers are not listed in compile_commands.json, so clangd infers their flags
-# from the "nearest" TU -- and since it guesses .h means C, it picks glad.c (the
-# only C entry, which has neither /TP nor a C++ standard). Force C++ instead.
+# from the "nearest" TU -- and since it guesses .h means C, it may pick glad.c
+# (the only C file, which has no C++ standard). Force C++ instead.
 If:
   PathMatch: .*\.(h|hpp|hxx|inl)
 CompileFlags:
-  Remove: [/TC]
-  Add: [/TP, /std:c++latest]
+  Add: [-xc++, -std=c++23]
