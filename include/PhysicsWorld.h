@@ -3,7 +3,6 @@
 #include <memory>
 #include "vec.h"
 #include "RigidBody.h"
-#include "States.h"
 
 struct Contact {
     RigidBody* a;
@@ -12,6 +11,15 @@ struct Contact {
     float depth;
     ContactPoint points[4];
     int pointCount = 0;
+};
+
+struct BodyState {
+    vec3 position{};
+    quat orientation = quat::identity();
+    vec3 velocity{};
+    vec3 angularVelocity{};
+    bool asleep = false;
+    float sleepTimer = 0.0f;
 };
 
 class PhysicsWorld
@@ -28,7 +36,7 @@ public:
 
 private:
     std::vector<std::unique_ptr<RigidBody>> m_bodies; 
-    std::vector<State> m_snapshot;
+    std::vector<BodyState> m_snapshot;
     std::vector<Contact> m_contacts;
     std::vector<Contact> m_previousContacts;
 };

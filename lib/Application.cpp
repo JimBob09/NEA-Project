@@ -195,7 +195,7 @@ void Application::run() {
         m_lastFrame = currentFrame;
 
         handleInput(m_deltaTime);
-        updatePhysics(std::min(m_deltaTime, 1.0f / 30.0f));
+        if (state == State::Play) updatePhysics(std::min(m_deltaTime, 1.0f / 30.0f));
         syncTransforms();
 
         drawUI();

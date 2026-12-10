@@ -238,30 +238,32 @@ void PhysicsWorld::step(float dt)
 void PhysicsWorld::saveState()
 {
     m_snapshot.clear();
-    for (int i = 0; i < m_bodies.size(); i++) {
-        m_snapshot[i].position = m_bodies[i].position;
-        m_snapshot[i].orientation = m_bodies[i].orientation;
-        m_snapshot[i].velocity = m_bodies[i].velocity;
-        m_snapshot[i].angularVelocity = m_bodies[i].angularVelocity;
-        m_snapshot[i].asleep = m_bodies[i].asleep;
-        m_snapshot[i].sleepTimer = m_bodies[i].sleepTimer;
+    for (size_t i = 0; i < m_bodies.size(); i++) {
+        BodyState bodyState;
+        bodyState.position = m_bodies[i]->position;
+        bodyState.orientation = m_bodies[i]->orientation;
+        bodyState.velocity = m_bodies[i]->velocity;
+        bodyState.angularVelocity = m_bodies[i]->angularVelocity;
+        bodyState.asleep = m_bodies[i]->asleep;
+        bodyState.sleepTimer = m_bodies[i]->sleepTimer;
+        m_snapshot.push_back(bodyState);
     }
 }
 
 void PhysicsWorld::restoreState()
 {
-    for (int i = 0; i < m_bodies.size(); i++) {
-        m_bodies[i].position = m_snapshot[i].position;
-        m_bodies[i].orientation = m_snapshot[i].orientation;
-        m_bodies[i].velocity = m_snapshot[i].velocity;
-        m_bodies[i].angularVelocity = m_snapshot[i].angularVelocity;
-        m_bodies[i].asleep = m_snapshot[i].asleep;
-        m_bodies[i].sleepTimer = m_snapshot[i].sleepTimer;
+    for (size_t i = 0; i < m_bodies.size(); i++) {
+        m_bodies[i]->position = m_snapshot[i].position;
+        m_bodies[i]->orientation = m_snapshot[i].orientation;
+        m_bodies[i]->velocity = m_snapshot[i].velocity;
+        m_bodies[i]->angularVelocity = m_snapshot[i].angularVelocity;
+        m_bodies[i]->asleep = m_snapshot[i].asleep;
+        m_bodies[i]->sleepTimer = m_snapshot[i].sleepTimer;
 
-        m_bodies[i].force{};
-        m_bodies[i].torque{};
+        m_bodies[i]->force = vec3{};
+        m_bodies[i]->torque = vec3{};
 
-        m_bodies[i].updateBounds();
+        m_bodies[i]->updateBounds();
     }
 
     m_contacts.clear();
